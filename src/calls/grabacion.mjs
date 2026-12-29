@@ -3,7 +3,7 @@ import {
 } from 'node:crypto'
 
 const RITMO = 16 // muestras por milisegundo
-const HUECO = 200 // ms sin datos: se vuelve a ubicar según el reloj
+const HUECO = 200 * RITMO // Atraso máximo de una voz respecto del reloj
 
 // Compresión µ-law: 1 byte por muestra. La tablet la pasa después a un formato más chico.
 export function comprimir(mezcla, n) {
@@ -37,8 +37,7 @@ export function crearGrabador({
     if (now() >= hasta) return null
     const inicio = now(),
       pistas = [0, 1].map(() => ({
-        pos: 0,
-        ultimo: -Infinity
+        pos: 0
       }))
     let mezcla = new Int16Array(16000 * 60),
       n = 0,
@@ -48,10 +47,10 @@ export function crearGrabador({
       agregar(pista, pcm) {
         if (roto) return
         try {
-          const t = now(),
-            p = pistas[pista]
-          if (t - p.ultimo > HUECO) p.pos = Math.max(p.pos, Math.round((t - inicio) * RITMO))
-          p.ultimo = t
+          const p = pistas[pista],
+            reloj = Math.round((now() - inicio) * RITMO)
+          // En silencio, WhatsApp manda tramas de 10 ms cada 60: sin esto la voz se adelanta y tapa a la otra.
+          if (!p.pos || reloj - p.pos > HUECO) p.pos = Math.max(p.pos, reloj)
           const fin = p.pos + pcm.length
           if (fin > 16000 * 300) return
           if (fin > mezcla.length) {

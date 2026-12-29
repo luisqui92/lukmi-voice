@@ -48,3 +48,13 @@ test('Panel: solo con el token se retira una grabación, y después desaparece',
   assert.equal((await api('/audio',id,'x')).status,400);assert.ok((await(await api("/audio",id)).arrayBuffer()).byteLength>=960)
   assert.deepEqual((await(await api('/audio-guardado',id)).json()).audios,[]);assert.equal((await api('/audio',id)).status,400)
 })
+test('El silencio del contacto conserva su duración: su voz no cae encima de la de LUKMI',()=>{
+  let t=0;const g=crearGrabador({log:nada,now:()=>t});g.pedir(true);const c=g.empezar()
+  // Como en las llamadas reales: LUKMI habla 6 s y el contacto manda 10 ms de silencio cada 60. Después contesta.
+  for(;t<6000;t+=60){c.agregar(1,new Float32Array(960).fill(-.25));c.agregar(0,new Float32Array(160))}
+  for(;t<8000;t+=60)c.agregar(0,new Float32Array(960).fill(.5))
+  const a=g.leer(c.cerrar()),v=s=>abrir(a[Math.round(s*16000)])
+  assert.ok(Math.abs(a.length/16000-8)<.3)
+  for(const s of [1,3,5,5.7])assert.ok(Math.abs(v(s)+8192)<300,'LUKMI sola a los '+s)
+  for(const s of [6.3,7,7.6])assert.ok(Math.abs(v(s)-16384)<600,'contacto solo a los '+s)
+})
