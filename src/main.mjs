@@ -2,6 +2,15 @@ import {
   once
 } from 'node:events'
 import {
+  homedir
+} from 'node:os'
+import {
+  resolve
+} from 'node:path'
+import {
+  crearArchivo
+} from './queue/archivo.mjs'
+import {
   queue,
   serve
 } from './panel/server.mjs'
@@ -23,6 +32,7 @@ const server = serve()
 try {
   await once(server, 'listening')
   if (process.env.LUKMI_RELAY_EXPERIMENTAL === '1') activarRelayExperimental(log, queue.rechazada)
+  queue.persistir(crearArchivo(resolve(process.env.LUKMI_LISTA || homedir() + '/.lukmi-voice/lista.json'), log))
   const deps = await runtime()
   const calls = createCalls({
     ...deps,
@@ -37,6 +47,11 @@ try {
     atender: process.env.LUKMI_ATENDER === '1'
   })
   setInterval(() => calls.step(), 1500)
+  for (const s of ['SIGTERM', 'SIGINT']) process.once(s, () => {
+    queue.pause()
+    log('APAGANDO')
+    setTimeout(() => process.exit(0), calls.cerrar() ? 2000 : 0)
+  })
   log('Panel privado 127.0.0.1:8176')
 } catch (e) {
   server.close()

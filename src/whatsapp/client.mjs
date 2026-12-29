@@ -11,6 +11,9 @@ const logger = {
   fatal() {}
 };
 
+// Sesión cerrada, bloqueada, dañada o abierta en otro programa: insistir no sirve.
+const sinRetorno = [401, 403, 405, 411, 440, 500]
+
 const esColgar = node => node?.tag === 'call' && node.content?.[0]?.tag === 'terminate'
 
 // Si la conexión se cayó durante la llamada, el aviso de colgar sale por la conexión nueva.
@@ -99,8 +102,8 @@ export function startWhatsApp({
         queue.offline(v);
         log('WA desconectado', code);
         calls.disconnected(v);
-        if ([408, 428, 503, 515].includes(code)) setTimeout(run, 5000);
-        else log('WA revisar sesión');
+        if (sinRetorno.includes(code)) log('WA revisar sesión');
+        else setTimeout(run, [408, 428, 503, 515].includes(code) ? 5000 : 30000);
         return;
       }
       if (u.connection !== 'open' || v) return;
@@ -136,7 +139,10 @@ export function startWhatsApp({
   }
 
   function run() {
-    start().catch(() => log('ERROR inicio, revisar sesión y conexión'))
+    start().catch(e => {
+      log('ERROR inicio, revisar sesión y conexión')
+      if (e?.message !== 'sesión') setTimeout(run, 30000)
+    })
   }
   run()
 }

@@ -32,7 +32,11 @@ La carpeta de código puede estar en ~/lukmi-voice. LUKMI_HOME apunta a la insta
 
 También requiere sqlite3, ffmpeg y ffprobe en PATH. El puente de conversión original y las versiones exactas de todas las dependencias privadas quedan pendientes de incorporar para poder desplegar desde cero.
 
-Con la cola pausada y sin llamadas activas, detené el proceso anterior antes de ejecutar una sola instancia con `npm start` o `npm run diagnostico`. El panel escucha en 127.0.0.1:8176. Conservá el túnel SSH. Las listas residen en memoria y se pierden al reiniciar. Para volver, detené la versión modular y ejecutá el comando anterior desde el directorio privado.
+Con la cola pausada y sin llamadas activas, detené el proceso anterior antes de ejecutar una sola instancia con `npm start` o `npm run diagnostico`. El panel escucha en 127.0.0.1:8176. Conservá el túnel SSH. La lista se guarda en ~/.lukmi-voice/lista.json (o LUKMI_LISTA) y tras un reinicio queda en pausa. Un número que estaba en llamada queda en «Revisar» y no se vuelve a llamar. Para volver, detené la versión modular y ejecutá el comando anterior desde el directorio privado.
+
+## Dejarlo encendido
+
+`bash scripts/instalar-servicio.sh` instala el servicio de systemd `lukmi-voice`, que arranca con el servidor y vuelve si se cae. Usa sudo. Los registros se ven con `journalctl -u lukmi-voice`. Para apagarlo, `sudo systemctl disable --now lukmi-voice`. Después de cambiar el código, repetí el mismo comando con la lista en pausa.
 
 ## Estado
 

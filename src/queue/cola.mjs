@@ -11,11 +11,19 @@ export function crearCola({
     active = null,
     notBefore = 0,
     cancelar = null,
-    seguidos = 0
+    seguidos = 0,
+    guardar = () => {}
   const rechazos = new Set()
 
   function pause() {
     run = false
+  }
+
+  // Recupera la lista guardada. Queda en pausa hasta que se pulse Continuar.
+  function persistir(archivo) {
+    items = archivo.leer()
+    guardar = () => archivo.guardar(items)
+    guardar()
   }
 
   function online(v, self) {
@@ -26,10 +34,8 @@ export function crearCola({
   }
 
   function offline(v) {
-    if (line?.v === v) {
-      line = null;
-      pause()
-    }
+    // La lista espera la reconexión y sigue sola. step() no marca sin línea.
+    if (line?.v === v) line = null
   }
 
   function state() {
@@ -64,6 +70,7 @@ export function crearCola({
     }
     if (!items.some(i => i.status === 'Pendiente')) throw Error()
     run = true
+    guardar()
   }
   async function step(busy, connect, end) {
     if (!run || busy || active || !line || locked || now() < notBefore) return
@@ -74,6 +81,7 @@ export function crearCola({
     } = line
     active = item;
     item.status = 'Marcando'
+    guardar()
     let call, answered = false,
       done = false,
       cancelada = false,
@@ -112,6 +120,7 @@ export function crearCola({
       }
       if (!items.some(i => i.status === 'Pendiente')) pause()
       active = null
+      guardar()
     }
 
     function liberar() {
@@ -157,6 +166,7 @@ export function crearCola({
         clearTimeout(ring);
         clearTimeout(limit)
         item.status = 'En llamada';
+        guardar()
         limit = setTimeout(abort, 250000)
         Promise.resolve().then(() => {
           if (!done) return connect(v, call.callId, call)
@@ -187,6 +197,7 @@ export function crearCola({
     pause()
   }
   return {
+    persistir,
     start,
     pause,
     state,

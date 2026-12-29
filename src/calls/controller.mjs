@@ -150,6 +150,13 @@ export function createCalls({
     if (current && current.v === v) current.offline = now()
   }
 
+  // Al apagar, corta la llamada en curso para que el contacto no quede en silencio.
+  function cerrar() {
+    if (!current) return false
+    finish(current, 'cierre')
+    return true
+  }
+
   function step() {
     return queue.step(!!current, (v, id, call) => incoming(v, id, true, call), ended)
   }
@@ -159,6 +166,7 @@ export function createCalls({
     ended,
     disconnected,
     step,
+    cerrar,
     busy: () => !!current
   }
 }

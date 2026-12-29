@@ -65,8 +65,8 @@ function update(s){
  }
  if(s.locked)mode='blocked'
  refresh()
- if(!s.online||s.locked)btn.disabled=true
- note.textContent=s.locked?'Lista detenida. Revisá la línea antes de reiniciar.':running?'La pausa deja terminar la llamada en curso.':s.busy?'Esperando el fin de la llamada.':mode==='finished'?'Lista terminada.':s.online?'Solo contactos que aceptaron recibir la llamada. Máximo 50.':'Esperando conexión con WhatsApp.'
+ if(!s.online&&!running||s.locked)btn.disabled=true
+ note.textContent=s.locked?'Lista detenida. Revisá la línea antes de reiniciar.':running&&!s.online?'Sin conexión con WhatsApp. La lista sigue sola al reconectar.':running?'La pausa deja terminar la llamada en curso.':s.busy?'Esperando el fin de la llamada.':mode==='finished'?'Lista terminada.':s.online?'Solo contactos que aceptaron recibir la llamada. Máximo 50.':'Esperando conexión con WhatsApp.'
 }
 async function api(path,data){
  if(waiting||path==='state'&&polling)return
@@ -110,7 +110,7 @@ btn.onclick=()=>{
  running=true;mode='calling';note.textContent='Simulación local · No se marca ningún número.';demo()
 }
 if(token){
- document.querySelector('aside').textContent='LUKMI · Publicidad en Paseo Aranjuez. La lista se mantiene en memoria mientras esté activo el proceso. Los nombres solo quedan en esta pestaña. Al cerrar la pestaña la lista continúa. Para detener las siguientes llamadas, pulsá Pausar lista.'
+ document.querySelector('aside').textContent='LUKMI · Publicidad en Paseo Aranjuez. La lista queda guardada en el servidor. Si el servidor se reinicia, queda en pausa hasta que pulses Continuar lista. Los nombres solo quedan en esta pestaña. Al cerrar la pestaña la lista continúa. Para detener las siguientes llamadas, pulsá Pausar lista.'
  api('state');setInterval(()=>api('state'),1200)
 }else{tag.textContent='Modo simulación';refresh()}
 </script></html>
