@@ -38,7 +38,7 @@ Con la cola pausada y sin llamadas activas, detené el proceso anterior antes de
 
 Falta validar en AWS la integración real. Se mantiene abierto el problema intermitente de llamadas salientes sin audio entrante. Si una llamada saliente no recibe ningún paquete de audio en 8 segundos, LUKMI cuelga, espera 5 segundos y reintenta ese número una sola vez. Si vuelve a faltar audio, marca «Sin audio» y pausa la lista. Si cuelga el contacto, no se lo vuelve a llamar.
 
-LUKMI_RELAY_EXPERIMENTAL=1 activa un cambio en memoria del relay de @hiroosy/baileys-lite, sin tocar node_modules. Descarta los relays que rechazan el registro cuando otro lo aceptó, para no anunciarlos al contacto. Si el contacto anuncia un relay que no está en la lista propia, intenta registrarse con él. También agrega líneas DIAG sin claves ni números. Está desactivado por defecto y falta validarlo con llamadas reales. La etiqueta v5.3-panel sirve para comparar fuentes, no contiene credenciales ni una instalación completa.
+LUKMI_RELAY_EXPERIMENTAL=1 detecta, sin tocar node_modules, el error 452 del relay por el que entra la voz. Si ocurre antes de que atiendan, LUKMI corta y vuelve a marcar hasta 3 veces, con 5 segundos entre intentos. Después marca «Sin audio» y pausa la lista. Está desactivado por defecto.
 
 ## GitHub privado
 

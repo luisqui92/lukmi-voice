@@ -23,10 +23,10 @@
 const $=id=>document.getElementById(id),contacts=[];
 function render(){
  $('count').textContent=contacts.length;$('empty').hidden=!!contacts.length;$('save').disabled=!contacts.length;$('list').replaceChildren();
- contacts.forEach(({tel,name,status,retried},i)=>{
+ contacts.forEach(({tel,name,status,retried,rechazos},i)=>{
  const row=document.createElement('div');row.className='entry grid';
  row.innerHTML='<small></small><span><strong></strong></span><em>Pendiente</em><button>×</button>';
- row.querySelector("em").textContent=retried&&status==="Pendiente"?"Reintento pendiente":status||"Pendiente";row.firstChild.textContent=i+1;row.querySelector('strong').textContent='+591 '+tel.slice(0,4)+' '+tel.slice(4);row.children[1].append(name);
+ row.querySelector("em").textContent=(retried||rechazos)&&status==="Pendiente"?"Reintento pendiente":status||"Pendiente";row.firstChild.textContent=i+1;row.querySelector('strong').textContent='+591 '+tel.slice(0,4)+' '+tel.slice(4);row.children[1].append(name);
  row.lastChild.setAttribute('aria-label','Quitar '+tel);row.lastChild.onclick=()=>{contacts.splice(i,1);render();$('notice').textContent='Número quitado'};$('list').append(row)
  });refresh()}
 $('f').onsubmit=e=>{

@@ -1,5 +1,6 @@
 export function crearCola({
   retryDelay = 5000,
+  maxRechazos = 3,
   now = Date.now
 } = {}) {
   let items = [],
@@ -7,7 +8,9 @@ export function crearCola({
     locked = false,
     line = null,
     active = null,
-    notBefore = 0
+    notBefore = 0,
+    cancelar = null
+  const rechazos = new Set()
 
   function pause() {
     run = false
@@ -71,6 +74,7 @@ export function crearCola({
     item.status = 'Marcando'
     let call, answered = false,
       done = false,
+      cancelada = false,
       ring, limit
 
     function finish(failed = false) {
@@ -79,7 +83,18 @@ export function crearCola({
       clearTimeout(ring);
       clearTimeout(limit)
       if (call?.callId) end(v, call.callId)
-      if (!failed && item.status === 'Reintentando') {
+      cancelar = null
+      rechazos.clear()
+      if (!failed && cancelada) {
+        item.rechazos = (item.rechazos ?? 0) + 1
+        if (item.rechazos <= maxRechazos) {
+          item.status = 'Pendiente'
+          notBefore = now() + retryDelay
+        } else {
+          item.status = 'Sin audio'
+          pause()
+        }
+      } else if (!failed && item.status === 'Reintentando') {
         item.status = 'Pendiente'
         item.retried = true
         notBefore = now() + retryDelay
@@ -109,10 +124,19 @@ export function crearCola({
         return
       }
       if (!call.callId || !call.on) throw Error()
+      cancelar = id => {
+        if (id !== call.callId || done || answered || cancelada) return false
+        cancelada = true
+        item.status = 'Reconectando'
+        clearTimeout(ring)
+        limit = setTimeout(abort, 6000)
+        Promise.resolve().then(() => call.hangup()).catch(abort)
+        return true
+      }
       call.on('error', abort)
       call.on('ended', () => finish())
       call.on('connected', () => {
-        if (done || answered) return
+        if (done || answered || cancelada) return
         answered = true;
         clearTimeout(ring);
         clearTimeout(limit)
@@ -122,9 +146,18 @@ export function crearCola({
           if (!done) return connect(v, call.callId, call)
         }).catch(abort)
       })
+      if (rechazos.has(call.callId)) cancelar(call.callId)
     } catch {
       abort()
     }
+  }
+
+  // El rechazo puede llegar antes de que v.call() devuelva la llamada.
+  function rechazada(id) {
+    if (!active || !id) return false
+    if (cancelar) return cancelar(id)
+    rechazos.add(id)
+    return false
   }
 
   function noAudio(retry = false) {
@@ -143,6 +176,7 @@ export function crearCola({
     step,
     online,
     offline,
-    noAudio
+    noAudio,
+    rechazada
   }
 }

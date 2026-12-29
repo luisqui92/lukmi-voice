@@ -22,7 +22,7 @@ const log = (...a) => console.log('LUKMI', ...a)
 const server = serve()
 try {
   await once(server, 'listening')
-  if (process.env.LUKMI_RELAY_EXPERIMENTAL === '1') activarRelayExperimental(log)
+  if (process.env.LUKMI_RELAY_EXPERIMENTAL === '1') activarRelayExperimental(log, queue.rechazada)
   const deps = await runtime()
   const calls = createCalls({
     ...deps,
