@@ -1,3 +1,6 @@
+export const SIN_AUDIO = 'SIN AUDIO ENTRANTE'
+const ESPERA_AUDIO = 8000
+
 export function reset(c) {
   c.q = [];
   c.pos = 0;
@@ -7,7 +10,6 @@ export function reset(c) {
 
 export function createStream({
   getCurrent,
-  queue,
   now,
   send,
   finish,
@@ -17,21 +19,7 @@ export function createStream({
   function tick(c) {
     if (getCurrent() !== c) return;
     const t = now();
-    if (c.outgoing && !c.firstRx) {
-      if (c.turnDone && c.started && !c.n && c.waitFrom == null) {
-        c.waitFrom = t;
-        log('SALUDO enviado ms', Math.round(t - c.start), 'espera 15 s');
-      }
-      if (c.waitFrom == null && t - c.start >= 30000 && !c.n) {
-        if (!c.started) return finish(c, 'sin saludo');
-        c.waitFrom = t;
-        log('Sin fin de turno, espera 15 s');
-      }
-    }
-    if (c.outgoing && !c.firstRx && c.waitFrom != null && t - c.waitFrom >= 15000) {
-      queue.noAudio()
-      return finish(c, 'SIN AUDIO ENTRANTE · lista pausada')
-    }
+    if (c.outgoing && !c.firstRx && t - c.start >= ESPERA_AUDIO) return finish(c, SIN_AUDIO);
     if (c.salida && !c.n && (c.finalizado || t - c.salida > 5000)) {
       c.drenado ??= t;
       if (t - c.drenado >= 800) return finish(c, 'despedida');
@@ -63,6 +51,8 @@ export function createStream({
         }
       });
     }
+    // Sin audio entrante no se empieza el saludo: la llamada puede cortarse y repetirse.
+    if (c.outgoing && !c.firstRx) return;
     if (!c.started && t - c.start < 5000 && (!c.firstRx || t - c.firstRx < 240)) return;
     if (!c.n || (!c.ready && c.n < 960 && t - c.first < 120)) return;
     if (!c.started) {

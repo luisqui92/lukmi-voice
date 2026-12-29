@@ -15,7 +15,7 @@ Usá Node 22.15 o superior y Git. Ejecutá `npm test`. Las pruebas usan el códi
 | src/panel | Panel web, validación HTTP y estado |
 | src/queue | Listas, validación de números, pausa y marcación secuencial |
 | src/calls | Sesión activa, límites, despedida y limpieza |
-| src/whatsapp | Conexión, eventos y reconexión de Baileys |
+| src/whatsapp | Conexión, eventos y reconexión de Baileys, y relay experimental |
 | src/gemini | Instrucciones y sesión Live |
 | src/audio | Flujo PCM, búfer de salida y recepción |
 | src/knowledge | Lectura de SQLite al arrancar |
@@ -36,7 +36,9 @@ Con la cola pausada y sin llamadas activas, detené el proceso anterior antes de
 
 ## Estado
 
-Falta validar en AWS la integración real. Se mantiene abierto el problema intermitente de llamadas salientes sin audio entrante. Al faltar audio se pausa la lista. La etiqueta v5.3-panel sirve para comparar fuentes, no contiene credenciales ni una instalación completa.
+Falta validar en AWS la integración real. Se mantiene abierto el problema intermitente de llamadas salientes sin audio entrante. Si una llamada saliente no recibe ningún paquete de audio en 8 segundos, LUKMI cuelga, espera 5 segundos y reintenta ese número una sola vez. Si vuelve a faltar audio, marca «Sin audio» y pausa la lista. Si cuelga el contacto, no se lo vuelve a llamar.
+
+LUKMI_RELAY_EXPERIMENTAL=1 activa un cambio en memoria del relay de @hiroosy/baileys-lite, sin tocar node_modules. Ante el error 452 prueba los demás formatos de dirección antes de cambiar de ruta. Está desactivado por defecto y falta validarlo con llamadas reales. La etiqueta v5.3-panel sirve para comparar fuentes, no contiene credenciales ni una instalación completa.
 
 ## GitHub privado
 

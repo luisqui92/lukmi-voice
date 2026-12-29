@@ -7,14 +7,14 @@ import {crearCola} from '../src/queue/cola.mjs'
 
 function fixture(t) {
   let time = 1000
-  let callbacks, call
+  let callbacks, call, dials = 0, hangups = 0
   const manager = new EventEmitter()
   const inputs = [], blocks = [], events = new EventEmitter()
-  const queue = crearCola()
+  const queue = crearCola({now:()=>time})
   const v = {
     coordinator: {manager, setExternalAudioMode(){}, feedLiveAudio(id, b){blocks.push(b)}},
-    async call(id){return call = Object.assign(new EventEmitter(), {callId:id})},
-    hangup(){call.emit('ended')},
+    async call(id){dials++;return call = Object.assign(new EventEmitter(), {callId:id+'-'+dials})},
+    hangup(){hangups++;call.emit('ended')},
     acceptCall(){}
   }
   const ai = {live:{async connect(opts){
@@ -25,12 +25,15 @@ function fixture(t) {
     haciaGemini:()=> 'AQI=',haciaWhatsApp:()=> new Float32Array(960)})
   queue.online(v,'59170000000')
   t.after(()=>{call?.emit('ended');calls.ended(v,'in')})
-  return {v,calls,inputs,blocks,manager,queue,events,
+  return {dials:()=>dials,hangups:()=>hangups,v,calls,inputs,blocks,manager,queue,events,
     advance(ms){time+=ms},
     reply(){callbacks.onmessage({serverContent:{turnComplete:true,
       modelTurn:{parts:[{inlineData:{data:'AQI='}}]}}})},
     async dial(){
       queue.start(['70000001','70000002'])
+      return this.next()
+    },
+    async next(){
       await calls.step()
       const ready=once(events,'sent',{signal:AbortSignal.timeout(2000)})
       call.emit('connected')
@@ -59,21 +62,60 @@ for(const source of ['global','directa','motor']){
     assert.equal(f.calls.busy(),false)
   })
 }
-test('Sin audio espera 15 segundos tras enviar el saludo y pausa la lista',async t=>{
+const espera=ms=>new Promise(r=>setTimeout(r,ms))
+const estados=f=>f.queue.state().items.map(i=>i.status)
+test('Sin audio a los 8 segundos corta, reintenta una vez y después pausa',async t=>{
   const f=fixture(t)
   await f.dial()
-  f.advance(16000)
   f.reply()
-  await new Promise(r=>setTimeout(r,240))
-  assert.equal(f.blocks.length,1)
-  f.advance(14999)
-  await new Promise(r=>setTimeout(r,120))
+  f.advance(7999)
+  await espera(150)
   assert.ok(f.calls.busy())
+  assert.equal(f.blocks.length,0)
   f.advance(1)
-  await new Promise(r=>setTimeout(r,120))
+  await espera(150)
   assert.equal(f.calls.busy(),false)
+  assert.equal(f.hangups(),1)
+  assert.equal(f.queue.state().run,true)
+  assert.deepEqual(estados(f),['Pendiente','Pendiente'])
+  f.advance(4000)
+  await f.calls.step()
+  assert.equal(f.dials(),1)
+  f.advance(1000)
+  const call=await f.next()
+  assert.match(call.callId,/^59170000001-2$/)
+  assert.equal(f.dials(),2)
+  f.advance(8000)
+  await espera(150)
   assert.equal(f.queue.state().run,false)
-  assert.deepEqual(f.queue.state().items.map(i=>i.status),['Sin audio','Pendiente'])
+  assert.deepEqual(estados(f),['Sin audio','Pendiente'])
+  f.advance(10000)
+  await f.calls.step()
+  assert.equal(f.dials(),2)
+})
+test('Si el reintento tiene audio, saluda y la lista sigue',async t=>{
+  const f=fixture(t)
+  await f.dial()
+  f.advance(8000)
+  await espera(150)
+  f.advance(5000)
+  const call=await f.next()
+  f.calls.inbound(f.v,call.callId,new Float32Array(960))
+  f.reply()
+  f.advance(8000)
+  await espera(150)
+  assert.ok(f.calls.busy())
+  assert.equal(f.blocks.length,1)
+  call.emit('ended')
+  assert.equal(f.queue.state().run,true)
+  assert.deepEqual(estados(f),['Finalizada','Pendiente'])
+})
+test('Si el contacto cuelga sin audio no se lo vuelve a llamar',async t=>{
+  const f=fixture(t),call=await f.dial()
+  f.advance(6000)
+  call.emit('ended')
+  assert.equal(f.queue.state().run,false)
+  assert.deepEqual(estados(f),['Sin audio','Pendiente'])
 })
 test('Una llamada entrante bloquea la cola hasta el cierre',async t=>{
   const f=fixture(t)

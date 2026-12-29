@@ -94,10 +94,8 @@ export function createLive({
               c.q.push(pcm);
               c.n += pcm.length;
               c.out += pcm.length;
-              c.outTotal = true;
             }
             if (s.turnComplete) {
-              if (c.outgoing && c.outTotal) c.turnDone = true;
               c.ready = true;
               log('TURNO terminado')
             }

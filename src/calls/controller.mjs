@@ -1,4 +1,5 @@
 import {
+  SIN_AUDIO,
   reset,
   createStream
 } from '../audio/stream.mjs'
@@ -33,7 +34,6 @@ export function createCalls({
     inbound
   } = createStream({
     getCurrent,
-    queue,
     now,
     send,
     finish,
@@ -45,11 +45,12 @@ export function createCalls({
 
   function finish(c, reason, hang = true) {
     if (current !== c) return;
-    if (c.outgoing && !['despedida', '4 minutos', 'WhatsApp', 'cierre'].includes(reason)) queue.pause();
+    // Solo se reintenta si cortó LUKMI. Si colgó el contacto, no se lo vuelve a llamar.
+    if (c.outgoing && !c.firstRx && now() - c.start >= 5000) queue.noAudio(reason === SIN_AUDIO);
+    else if (c.outgoing && !['despedida', '4 minutos', 'WhatsApp', 'cierre'].includes(reason)) queue.pause();
     if (c.tap) c.manager.off('call_inbound_audio', c.tap);
     log('RX', JSON.stringify(c.stats));
     if (c.direct) c.call?.off?.('inbound_audio', c.direct);
-    if (c.outgoing && !c.firstRx && now() - c.start >= 5000) queue.noAudio()
     current = null;
     clearInterval(c.clock);
     clearTimeout(c.limit);

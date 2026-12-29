@@ -1,9 +1,13 @@
-export function crearCola() {
+export function crearCola({
+  retryDelay = 5000,
+  now = Date.now
+} = {}) {
   let items = [],
     run = false,
     locked = false,
     line = null,
-    active = null
+    active = null,
+    notBefore = 0
 
   function pause() {
     run = false
@@ -51,12 +55,13 @@ export function crearCola() {
           status: 'Pendiente'
         }
       })
+      notBefore = 0
     }
     if (!items.some(i => i.status === 'Pendiente')) throw Error()
     run = true
   }
   async function step(busy, connect, end) {
-    if (!run || busy || active || !line || locked) return
+    if (!run || busy || active || !line || locked || now() < notBefore) return
     const item = items.find(i => i.status === 'Pendiente')
     if (!item) return pause()
     const {
@@ -74,7 +79,11 @@ export function crearCola() {
       clearTimeout(ring);
       clearTimeout(limit)
       if (call?.callId) end(v, call.callId)
-      item.status = item.status === 'Sin audio' ? 'Sin audio' : failed ? 'Revisar' : answered ? 'Finalizada' : 'Sin conexión'
+      if (!failed && item.status === 'Reintentando') {
+        item.status = 'Pendiente'
+        item.retried = true
+        notBefore = now() + retryDelay
+      } else item.status = item.status === 'Sin audio' ? 'Sin audio' : failed ? 'Revisar' : answered ? 'Finalizada' : 'Sin conexión'
       if (failed) {
         pause();
         locked = true
@@ -118,11 +127,14 @@ export function crearCola() {
     }
   }
 
-  function noAudio() {
-    if (active) {
-      active.status = 'Sin audio';
-      pause()
+  function noAudio(retry = false) {
+    if (!active) return
+    if (retry && !active.retried) {
+      active.status = 'Reintentando'
+      return
     }
+    active.status = 'Sin audio'
+    pause()
   }
   return {
     start,

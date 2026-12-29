@@ -14,11 +14,15 @@ import {
 import {
   runtime
 } from './runtime.mjs'
+import {
+  activarRelayExperimental
+} from './whatsapp/relay-experimental.mjs'
 
 const log = (...a) => console.log('LUKMI', ...a)
 const server = serve()
 try {
   await once(server, 'listening')
+  if (process.env.LUKMI_RELAY_EXPERIMENTAL === '1') activarRelayExperimental(log)
   const deps = await runtime()
   const calls = createCalls({
     ...deps,
