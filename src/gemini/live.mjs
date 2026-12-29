@@ -36,6 +36,16 @@ export function createLive({
     if (c.salida || c.closing || c.retries++) return finish(c, 'Gemini no disponible');
     c.retry = setTimeout(() => connect(c), 600);
   }
+
+  function transcribir(c, quien, texto) {
+    if (!texto) return;
+    const ultimo = c.dialogo.at(-1);
+    if (ultimo?.quien === quien) ultimo.texto += texto;
+    else c.dialogo.push({
+      quien,
+      texto
+    });
+  }
   async function connect(c) {
     if (getCurrent() !== c) return;
     const g = ++c.gen;
@@ -54,6 +64,7 @@ export function createLive({
               }
             }
           },
+          inputAudioTranscription: {},
           outputAudioTranscription: {},
           systemInstruction: instructions + context
         },
@@ -66,6 +77,10 @@ export function createLive({
           onmessage: m => {
             if (!valid()) return;
             const s = m.serverContent;
+            if (s) {
+              transcribir(c, 'Contacto', s.inputTranscription?.text);
+              transcribir(c, 'LUKMI', s.outputTranscription?.text);
+            }
             if (!s || c.finalizado) return;
             if (s.interrupted && !c.salida) frase = '';
             if (s.interrupted && c.salida) return;

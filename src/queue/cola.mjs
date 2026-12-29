@@ -12,7 +12,9 @@ export function crearCola({
     notBefore = 0,
     cancelar = null,
     seguidos = 0,
-    guardar = () => {}
+    guardar = () => {},
+    registro = null,
+    sinConversacion = () => {}
   const rechazos = new Set()
 
   function pause() {
@@ -24,6 +26,11 @@ export function crearCola({
     items = archivo.leer()
     guardar = () => archivo.guardar(items)
     guardar()
+  }
+
+  function usar(r, avisar = () => {}) {
+    registro = r
+    sinConversacion = avisar
   }
 
   function online(v, self) {
@@ -44,13 +51,16 @@ export function crearCola({
       run,
       locked,
       online: !!line,
-      busy: !!active
+      busy: !!active,
+      fuera: registro ? !registro.abierto() : false,
+      ajustes: registro?.ajustes()
     }
   }
 
   function start(tels) {
     if (!line) throw Error('WhatsApp desconectado')
     if (locked) throw Error('Revisá la conexión')
+    if (registro?.danado()) throw Error('No se pudo leer la lista de no llamar. Revisá el servidor.')
     if (run || active) throw Error('Todavía hay una llamada o lista activa')
     if (Array.isArray(tels)) {
       const i = tels.findIndex(t => '591' + t === line.self)
@@ -74,8 +84,14 @@ export function crearCola({
   }
   async function step(busy, connect, end) {
     if (!run || busy || active || !line || locked || now() < notBefore) return
+    if (registro && (registro.danado() || !registro.abierto())) return
     const item = items.find(i => i.status === 'Pendiente')
     if (!item) return pause()
+    if (registro?.bloqueado(item.tel)) {
+      item.status = 'No llamar'
+      if (!items.some(i => i.status === 'Pendiente')) pause()
+      return guardar()
+    }
     const {
       v
     } = line
@@ -119,6 +135,10 @@ export function crearCola({
         locked = true
       }
       if (!items.some(i => i.status === 'Pendiente')) pause()
+      if (item.status !== 'Pendiente') {
+        notBefore = Math.max(notBefore, now() + (registro?.ajustes().pausa ?? 0) * 1000)
+        if (!answered || item.status === 'Sin audio') sinConversacion(item, item.status)
+      }
       active = null
       guardar()
     }
@@ -169,7 +189,7 @@ export function crearCola({
         guardar()
         limit = setTimeout(abort, 250000)
         Promise.resolve().then(() => {
-          if (!done) return connect(v, call.callId, call)
+          if (!done) return connect(v, call.callId, call, item)
         }).catch(abort)
       })
       if (rechazos.has(call.callId)) cancelar(call.callId)
@@ -198,6 +218,8 @@ export function crearCola({
   }
   return {
     persistir,
+    usar,
+    guardar: () => guardar(),
     start,
     pause,
     state,

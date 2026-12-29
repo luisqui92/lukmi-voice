@@ -91,7 +91,8 @@ export function startWhatsApp({
       const n = node?.content?.[0];
       log('SEÑAL', n?.tag, String(n?.attrs?.['call-id']).slice(-4))
     });
-    let closed = false,
+    let abierta = 0,
+      closed = false,
       v;
     sock.ev.on('connection.update', async u => {
       if (closed) return;
@@ -100,13 +101,15 @@ export function startWhatsApp({
         conexion.cerrar();
         const code = u.lastDisconnect?.error?.output?.statusCode;
         queue.offline(v);
-        log('WA desconectado', code);
+        const error = u.lastDisconnect?.error;
+        log('WA desconectado', code, String(error?.message ?? '').slice(0, 60), error?.data?.wsCode ?? '', String(error?.data?.wsReason ?? '').slice(0, 40), abierta ? 'tras ' + Math.round((Date.now() - abierta) / 1000) + ' s' : '');
         calls.disconnected(v);
         if (sinRetorno.includes(code)) log('WA revisar sesión');
         else setTimeout(run, [408, 428, 503, 515].includes(code) ? 5000 : 30000);
         return;
       }
       if (u.connection !== 'open' || v) return;
+      abierta = Date.now();
       conexion.abrir();
       try {
         v = new Voip(sock, {

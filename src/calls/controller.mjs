@@ -15,7 +15,8 @@ export function createCalls({
   haciaWhatsApp,
   log,
   now = () => performance.now(),
-  acceptDelay = 500
+  acceptDelay = 500,
+  terminada = () => {}
 }) {
   const getCurrent = () => current
   const {
@@ -64,9 +65,10 @@ export function createCalls({
     } catch {}
     reset(c);
     log('FIN', reason, Math.round((now() - c.start) / 1000), 's');
+    if (c.item && reason !== SIN_AUDIO) terminada(c.item, c.dialogo, Math.round((now() - c.start) / 1000));
     if (hang) Promise.resolve().then(() => c.v.hangup(c.id)).catch(() => log('ERROR colgar'));
   }
-  async function incoming(v, id, outgoing = false, call = null) {
+  async function incoming(v, id, outgoing = false, call = null, item = null) {
     if (outgoing && (current || !id || seen.has(id))) throw Error('línea ocupada');
     if (!id || current || seen.has(id)) return;
     seen.add(id);
@@ -75,6 +77,8 @@ export function createCalls({
       v,
       id,
       outgoing,
+      item,
+      dialogo: [],
       pre: [],
       gen: 0,
       retries: 0,
@@ -158,7 +162,7 @@ export function createCalls({
   }
 
   function step() {
-    return queue.step(!!current, (v, id, call) => incoming(v, id, true, call), ended)
+    return queue.step(!!current, (v, id, call, item) => incoming(v, id, true, call, item), ended)
   }
   return {
     incoming,

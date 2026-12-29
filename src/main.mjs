@@ -11,8 +11,15 @@ import {
   crearArchivo
 } from './queue/archivo.mjs'
 import {
+  crearRegistro
+} from './queue/registro.mjs'
+import {
+  crearResultados
+} from './calls/resultado.mjs'
+import {
   queue,
-  serve
+  serve,
+  usarRegistro
 } from './panel/server.mjs'
 import {
   createCalls
@@ -33,11 +40,21 @@ try {
   await once(server, 'listening')
   if (process.env.LUKMI_RELAY_EXPERIMENTAL === '1') activarRelayExperimental(log, queue.rechazada)
   queue.persistir(crearArchivo(resolve(process.env.LUKMI_LISTA || homedir() + '/.lukmi-voice/lista.json'), log))
+  const registro = crearRegistro(resolve(process.env.LUKMI_DATOS || homedir() + '/.lukmi-voice'), log)
+  usarRegistro(registro)
   const deps = await runtime()
+  const resultados = crearResultados({
+    ai: deps.ai,
+    registro,
+    queue,
+    log
+  })
+  queue.usar(registro, resultados.sinConversacion)
   const calls = createCalls({
     ...deps,
     queue,
-    log
+    log,
+    terminada: resultados.terminada
   })
   startWhatsApp({
     ...deps,

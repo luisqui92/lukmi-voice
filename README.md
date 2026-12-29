@@ -34,6 +34,10 @@ También requiere sqlite3, ffmpeg y ffprobe en PATH. El puente de conversión or
 
 Con la cola pausada y sin llamadas activas, detené el proceso anterior antes de ejecutar una sola instancia con `npm start` o `npm run diagnostico`. El panel escucha en 127.0.0.1:8176. Conservá el túnel SSH. La lista se guarda en ~/.lukmi-voice/lista.json (o LUKMI_LISTA) y tras un reinicio queda en pausa. Un número que estaba en llamada queda en «Revisar» y no se vuelve a llamar. Para volver, detené la versión modular y ejecutá el comando anterior desde el directorio privado.
 
+## Resultados, horario y no llamar
+
+Al terminar cada llamada, Gemini la clasifica y la resume en una frase. No se guarda el audio ni el diálogo. En `~/.lukmi-voice` (o LUKMI_DATOS) quedan `historial.jsonl`, `no-llamar.json` y `ajustes.json`. Quien pide que no lo llamen más se agrega solo a «No llamar». Si ese archivo no se puede leer, LUKMI no llama a nadie. El horario usa la hora de Bolivia.
+
 ## Dejarlo encendido
 
 `bash scripts/instalar-servicio.sh` instala el servicio de systemd `lukmi-voice`, que arranca con el servidor y vuelve si se cae. Usa sudo. Los registros se ven con `journalctl -u lukmi-voice`. Para apagarlo, `sudo systemctl disable --now lukmi-voice`. Después de cambiar el código, repetí el mismo comando con la lista en pausa.

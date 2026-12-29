@@ -8,27 +8,31 @@ import {
   dirname
 } from 'node:path'
 
-const terminados = ['Pendiente', 'Finalizada', 'Sin conexión', 'Sin audio', 'Revisar']
+const terminados = ['Pendiente', 'Finalizada', 'Sin conexión', 'Sin audio', 'Revisar', 'No llamar']
+const texto = v => typeof v === 'string' && v.length <= 300
 
 // Guarda la lista fuera del repositorio. Contiene teléfonos: solo la lee el usuario del servidor.
 export function crearArchivo(ruta, log) {
   return {
     leer() {
-      let texto
+      let crudo
       try {
-        texto = readFileSync(ruta, 'utf8')
+        crudo = readFileSync(ruta, 'utf8')
       } catch (e) {
         if (e.code !== 'ENOENT') log('ERROR leer lista', e.code)
         return []
       }
       try {
-        const items = JSON.parse(texto)
+        const items = JSON.parse(crudo)
         if (!Array.isArray(items) || items.length > 50 || !items.every(i => /^[67]\d{7}$/.test(i?.tel))) throw Error()
         return items.map(({
           tel,
           status,
           retried,
-          rechazos
+          rechazos,
+          resultado,
+          resumen,
+          segundos
         }) => ({
           tel,
           // Si el programa se cortó durante esta llamada, no se vuelve a llamar solo.
@@ -38,6 +42,15 @@ export function crearArchivo(ruta, log) {
           }),
           ...(Number.isInteger(rechazos) && {
             rechazos
+          }),
+          ...(texto(resultado) && {
+            resultado
+          }),
+          ...(texto(resumen) && {
+            resumen
+          }),
+          ...(Number.isInteger(segundos) && {
+            segundos
           })
         }))
       } catch {

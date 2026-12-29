@@ -13,6 +13,10 @@ import {
 export const queue = crearCola()
 const token = randomBytes(24).toString('hex')
 const page = readFileSync(new URL('./LUKMI_Llamadas.html', import.meta.url), 'utf8').replace("const token=''", "const token='" + token + "'")
+let registro = null
+export const usarRegistro = r => {
+  registro = r
+}
 export function serve(port = 8176) {
   const server = createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store')
@@ -31,10 +35,12 @@ export function serve(port = 8176) {
         body += part;
         if (body.length > 2048) throw Error()
       }
-      if (req.url === '/start') {
+      if (['/start', '/ajustes', '/no-llamar'].includes(req.url)) {
         const data = JSON.parse(body)
         try {
-          queue.start(data)
+          if (req.url === '/start') queue.start(data)
+          else if (req.url === '/ajustes') registro.ajustar(data)
+          else registro.bloquear(data?.tel, data?.quitar === true)
         } catch (e) {
           res.writeHead(400, {
             'Content-Type': 'text/plain;charset=utf-8'
@@ -42,7 +48,13 @@ export function serve(port = 8176) {
           return res.end(e.message || 'Revisá números inválidos o repetidos')
         }
       } else if (req.url === '/pause') queue.pause()
-      else if (req.url !== '/state') throw Error()
+      else if (req.url === '/detalle') {
+        res.setHeader('Content-Type', 'application/json')
+        return res.end(JSON.stringify({
+          noLlamar: registro.bloqueados(),
+          historial: registro.historial()
+        }))
+      } else if (req.url !== '/state') throw Error()
       res.setHeader('Content-Type', 'application/json')
       res.end(JSON.stringify(queue.state()))
     } catch {
