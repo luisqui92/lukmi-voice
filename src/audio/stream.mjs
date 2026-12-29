@@ -1,4 +1,5 @@
 export const SIN_AUDIO = 'SIN AUDIO ENTRANTE'
+export const CORTADA = 'contacto cortó'
 const ESPERA_AUDIO = 8000
 
 export function reset(c) {
@@ -20,6 +21,8 @@ export function createStream({
     if (getCurrent() !== c) return;
     const t = now();
     if (c.outgoing && !c.firstRx && t - c.start >= ESPERA_AUDIO) return finish(c, SIN_AUDIO);
+    // En silencio siguen llegando paquetes. Si paran, el contacto colgó aunque no llegue el aviso.
+    if (c.firstRx && !c.offline && t - c.last >= 10000) return finish(c, CORTADA);
     if (c.salida && !c.n && (c.finalizado || t - c.salida > 5000)) {
       c.drenado ??= t;
       if (t - c.drenado >= 800) return finish(c, 'despedida');
