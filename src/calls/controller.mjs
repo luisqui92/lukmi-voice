@@ -17,7 +17,8 @@ export function createCalls({
   now = () => performance.now(),
   acceptDelay = 500,
   terminada = () => {},
-  campana = () => null
+  campana = () => null,
+  grabar = () => null
 }) {
   const getCurrent = () => current
   const {
@@ -66,7 +67,7 @@ export function createCalls({
     } catch {}
     reset(c);
     log('FIN', reason, Math.round((now() - c.start) / 1000), 's');
-    if (c.item && reason !== SIN_AUDIO) terminada(c.item, c.dialogo, Math.round((now() - c.start) / 1000));
+    if (c.item && reason !== SIN_AUDIO) terminada(c.item, c.dialogo, Math.round((now() - c.start) / 1000), c.grabacion?.cerrar());
     if (hang) Promise.resolve().then(() => c.v.hangup(c.id)).catch(() => log('ERROR colgar'));
   }
   async function incoming(v, id, outgoing = false, call = null, item = null) {
@@ -140,6 +141,7 @@ export function createCalls({
         });
       }, 230000);
       log('ACEPTADA', outgoing ? 'saliente' : 'entrante');
+      if (item) c.grabacion = grabar();
       v.coordinator.setExternalAudioMode(id, true);
       c.clock = setInterval(() => tick(c), 60);
       await connect(c);

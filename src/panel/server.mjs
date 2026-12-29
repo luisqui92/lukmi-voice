@@ -13,7 +13,11 @@ import {
 export const queue = crearCola()
 const token = randomBytes(24).toString('hex')
 const page = readFileSync(new URL('./LUKMI_Llamadas.html', import.meta.url), 'utf8').replace("const token=''", "const token='" + token + "'")
-let registro = null
+let registro = null,
+  grabador = null
+export const usarGrabador = g => {
+  grabador = g
+}
 export const usarRegistro = r => {
   registro = r
 }
@@ -21,7 +25,7 @@ export function serve(port = 8176) {
   const server = createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader('X-Frame-Options', 'DENY')
-    res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; frame-ancestors 'none'; form-action 'none'")
+    res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; media-src blob:; frame-ancestors 'none'; form-action 'none'")
     try {
       const host = '127.0.0.1:' + server.address().port
       if (req.headers.host !== host) throw Error()
@@ -58,6 +62,14 @@ export function serve(port = 8176) {
           return res.end(e.message || 'Revisá números inválidos o repetidos')
         }
       } else if (req.url === '/pause') queue.pause()
+      else if (req.url === '/grabar') grabador?.pedir(JSON.parse(body) === true)
+      else if (req.url === '/audio-guardado') grabador?.quitar(JSON.parse(body))
+      else if (req.url === '/audio') {
+        const audio = grabador?.leer(JSON.parse(body))
+        if (!audio) throw Error()
+        res.setHeader('Content-Type', 'application/octet-stream')
+        return res.end(audio)
+      }
       else if (req.url === '/detalle') {
         res.setHeader('Content-Type', 'application/json')
         return res.end(JSON.stringify({
@@ -67,7 +79,10 @@ export function serve(port = 8176) {
         }))
       } else if (req.url !== '/state') throw Error()
       res.setHeader('Content-Type', 'application/json')
-      res.end(JSON.stringify(queue.state()))
+      res.end(JSON.stringify({
+        ...queue.state(),
+        audios: grabador?.listas() ?? []
+      }))
     } catch {
       res.writeHead(400);
       res.end()

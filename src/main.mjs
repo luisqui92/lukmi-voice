@@ -14,11 +14,15 @@ import {
   crearRegistro
 } from './queue/registro.mjs'
 import {
+  crearGrabador
+} from './calls/grabacion.mjs'
+import {
   crearResultados
 } from './calls/resultado.mjs'
 import {
   queue,
   serve,
+  usarGrabador,
   usarRegistro
 } from './panel/server.mjs'
 import {
@@ -42,6 +46,10 @@ try {
   queue.persistir(crearArchivo(resolve(process.env.LUKMI_LISTA || homedir() + '/.lukmi-voice/lista.json'), log))
   const registro = crearRegistro(resolve(process.env.LUKMI_DATOS || homedir() + '/.lukmi-voice'), log)
   usarRegistro(registro)
+  const grabador = crearGrabador({
+    log
+  })
+  usarGrabador(grabador)
   const deps = await runtime()
   const resultados = crearResultados({
     ai: deps.ai,
@@ -55,7 +63,8 @@ try {
     queue,
     log,
     terminada: resultados.terminada,
-    campana: registro.campana
+    campana: registro.campana,
+    grabar: grabador.empezar
   })
   startWhatsApp({
     ...deps,

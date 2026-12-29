@@ -95,9 +95,13 @@ export function crearResultados({
       segundos: 0
     })
   }
-  async function terminada(item, dialogo, segundos) {
+  // Con grabación, el resultado lleva su mismo identificador.
+  async function terminada(item, dialogo, segundos, grabacion) {
     const base = {
       ...datos(item),
+      ...(grabacion && {
+        id: grabacion
+      }),
       segundos
     }
 

@@ -1508,7 +1508,8 @@
     dialog form { display: flex; justify-content: flex-end; gap: 10px; }
     @media (pointer: coarse) {
       .btn, .mode-btn, .field-input, .filter-btn { min-height: 44px; }
-      .icon-btn, .queue-del { width: 44px; height: 44px; }
+      .waveform { height: 44px; } .check-row { min-height: 44px; } .check-row input[type="checkbox"] { width: 22px; height: 22px; }
+      .icon-btn, .queue-del, .play-btn { width: 44px; height: 44px; }
       .chip { padding: 0 0 0 12px; } .chip button { width: 44px; height: 44px; }
       .text-action-btn { min-height: 44px; padding: 0 8px; }
     }
@@ -1808,6 +1809,31 @@
         <div class="editorial-card">
           <form id="settingsForm" class="form-stack">
             <div>
+              <h2 class="block-title">Grabaciones</h2>
+              <div class="form-stack" style="gap:14px;">
+                <label class="check-row">
+                  <input id="recCheck" type="checkbox">
+                  <div>
+                    <div style="font-weight:500; color:var(--ink-primary);">Grabar las llamadas en este dispositivo</div>
+                    <div id="recCount" class="field-hint tabular" style="margin-top:2px;"></div>
+                  </div>
+                </label>
+
+                <div class="field-group">
+                  <label for="recRetention" class="field-label">Borrar grabaciones después de</label>
+                  <select id="recRetention" class="field-input">
+                    <option value="30">30 días</option>
+                    <option value="90">90 días</option>
+                    <option value="0">Nunca</option>
+                  </select>
+                </div>
+                <div><button id="recClearBtn" type="button" class="btn btn-text" style="padding:0" hidden>Borrar todas las grabaciones</button></div>
+              </div>
+            </div>
+
+            <hr class="divider">
+
+            <div>
               <h2 class="block-title">Horario</h2>
               <div class="grid-2">
                 <div class="field-group">
@@ -1951,6 +1977,7 @@ function recibir(s){
   avisar(s.locked?'Una llamada no se pudo cerrar bien. La lista queda detenida: revisa la línea en el servidor.':!s.online?'WhatsApp está desconectado. LUKMI intenta volver a conectarse solo.':'')
   if(s.ajustes&&!cargados){cargados=true;$('#timeFrom').value=s.ajustes.desde;$('#timeTo').value=s.ajustes.hasta;$('#pausa').value=s.ajustes.pausa}
   if(s.version!==version)cargar(s.version)
+  if(s.audios?.length)retirar(s.audios)
   vivo();boton()
 }
 let latiendo=false
@@ -1999,8 +2026,8 @@ function cajon(h){
   const no=detalle.noLlamar.includes(h.tel)||tono[h.resultado]==='mal'
   const mas=[h.campana&&'Campaña '+h.campana,h.segundos&&'duró '+mmss(h.segundos)].filter(Boolean).join(' · ')
   return '<div class="call-drawer"><p class="call-note">'+esc(h.resumen||(h.resultado==='No atendió'?'Sonó y nadie atendió.':h.resultado==='Revisar'?'La llamada falló. El motivo queda en el registro del servidor.':'Sin resumen.'))+'</p>'
-    +(mas?'<p class="field-hint call-extra">'+esc(mas)+'</p>':'')
-    +(no?'<p class="field-hint">Este contacto está en «No llamar».</p>':'<div class="drawer-actions"><a class="btn btn-primary" href="https://wa.me/591'+esc(h.tel)+'" target="_blank" rel="noreferrer">Escribir por WhatsApp</a><button type="button" class="btn btn-secondary" data-recall="'+esc(h.id)+'">Volver a llamar</button></div>')+'</div>'
+    +(mas?'<p class="field-hint call-extra">'+esc(mas)+'</p>':'')+reproductor(h)
+    +(no?'<p class="field-hint">Este contacto está en «No llamar».</p><div class="drawer-actions">':'<div class="drawer-actions"><a class="btn btn-primary" href="https://wa.me/591'+esc(h.tel)+'" target="_blank" rel="noreferrer">Escribir por WhatsApp</a><button type="button" class="btn btn-secondary" data-recall="'+esc(h.id)+'">Volver a llamar</button>')+botonesAudio(h)+'</div></div>'
 }
 function historial(){
   const todo=delPeriodo(),n={};for(const h of todo)n[h.resultado]=(n[h.resultado]||0)+1
@@ -2016,6 +2043,7 @@ function historial(){
     if(dias!==1&&f!==ultimo){ultimo=f;sep='<h2 class="day-sep">'+esc(esHoy(h)?'Hoy':new Date(h.fecha).toLocaleDateString('es-BO',{...zona,weekday:'long',day:'numeric',month:'long'}))+'</h2>'}
     return sep+'<button type="button" class="call-row calls-grid'+(abre?' is-open':'')+'" data-row="'+esc(h.id)+'" aria-expanded="'+abre+'"><span class="call-name'+(h.nombre?'':' unnamed')+'">'+esc(h.nombre||'Sin nombre')+'</span><span class="call-phone mono">'+esc(ver(h.tel))+'</span><span class="call-status-cell"><span class="st-pill st-'+(tono[h.resultado]||'no')+'"><span class="st-dot"></span>'+esc(h.resultado)+'</span></span><span class="call-dur mono">'+(h.segundos?mmss(h.segundos):'—')+'</span><span class="call-time mono">'+hora(h.fecha)+'</span></button>'+(abre?cajon(h):'')
   }).join('')||'<div class="queue-empty">'+(dias===1?'Hoy todavía no hay llamadas.':'No hay llamadas en este período.')+' Cada una aparece aquí al terminar.</div>'
+  pintarAudio()
   $('#mas').hidden=lista.length<=limite;$('#exportCsvBtn').disabled=!lista.length
   const r=['No atendió','Llamar después'].includes(filtro)?repetibles():[]
   $('#repetir').hidden=!r.length
@@ -2028,8 +2056,14 @@ $('#callsList').onclick=e=>{
   const f=e.target.closest('[data-row]')
   if(f){const id=f.dataset.row;abierta=abierta===id?null:id;historial();$$('[data-row]').find(x=>x.dataset.row===id)?.focus({preventScroll:true});return}
   const r=e.target.closest('[data-recall]')
+  const id=e.target.closest('[data-play]')?.dataset.play;if(id){escuchar(id);return}
+  const onda=e.target.closest('#audioWaveform');if(onda){const c=onda.getBoundingClientRect();saltar($('#audioPlayBtn').dataset.play,(e.clientX-c.left)/c.width);return}
+  const sh=e.target.closest('[data-share]')?.dataset.share;if(sh){compartir(sh);return}
+  const bo=e.target.closest('[data-borrar-audio]')?.dataset.borrarAudio
+  if(bo){preguntar('¿Borrar esta grabación?','No hay otra copia.','Borrar').then(async si=>{if(si){await borrarAudios([bo]).catch(()=>toast('No se pudo borrar'));historial()}});return}
   if(r){const h=detalle.historial.find(x=>x.id===r.dataset.recall);if(h){toast(agregarTodos([h]));location.hash='lista'}}
 }
+$('#callsList').onkeydown=e=>{if(e.target.id==='audioWaveform'&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();const id=$('#audioPlayBtn').dataset.play,m=metas.get(id);saltar(id,((suena===id?audio.currentTime:0)+(e.key==='ArrowRight'?5:-5))/m.seg)}}
 $('#repetirBtn').onclick=()=>{toast(agregarTodos(repetibles().slice(0,MAX)));location.hash='lista'}
 $('#exportCsvBtn').onclick=()=>{
   // Excel ejecuta celdas que empiezan con estos signos: el apóstrofo lo evita.
@@ -2164,6 +2198,156 @@ $('#excludeChips').onclick=async e=>{
 }
 function excluidos(){$('#excludeChips').innerHTML=[...detalle.noLlamar].reverse().map(t=>'<span class="chip mono"><span>'+ver(t)+'</span><button type="button" data-del="'+t+'" aria-label="Quitar '+ver(t)+'">&times;</button></span>').join('')||'<span class="field-hint">Sin números bloqueados.</span>'}
 
+/* ---------- grabaciones: se guardan solo en este dispositivo ---------- */
+let grabando=false,retirando=false,metas=new Map(),base=null
+const audio=new Audio();let suena=null,urlAudio=''
+const PLAY='<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>'
+const PAUSA='<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>'
+const mb=b=>b<1e6?Math.max(1,Math.round(b/1000))+' KB':(b/1e6).toFixed(b<1e7?1:0).replace('.',',')+' MB'
+function abrirBase(){
+  return base??=new Promise((ok,mal)=>{
+    const r=indexedDB.open('lukmi-grabaciones',1)
+    r.onupgradeneeded=()=>{r.result.createObjectStore('meta',{keyPath:'id'});r.result.createObjectStore('audio')}
+    r.onsuccess=()=>ok(r.result);r.onerror=()=>{base=null;mal(r.error)}
+  })
+}
+async function enBase(modo,hacer){
+  const b=await abrirBase()
+  return new Promise((ok,mal)=>{const t=b.transaction(['meta','audio'],modo),r=hacer(t.objectStore('meta'),t.objectStore('audio'));t.oncomplete=()=>ok(r?.result);t.onabort=t.onerror=()=>mal(t.error)})
+}
+const leerAudio=id=>enBase('readonly',(m,a)=>a.get(id))
+async function borrarAudios(ids){
+  if(!ids.length)return
+  await enBase('readwrite',(m,a)=>{for(const id of ids){m.delete(id);a.delete(id)}})
+  if(ids.includes(suena))parar()
+  ids.forEach(id=>metas.delete(id));cuentaAudios()
+}
+function descomprimir(b){
+  const p=new Float32Array(b.length)
+  for(let i=0;i<b.length;i++){const u=~b[i]&255,s=((((u&15)<<3)+132)<<(u>>4&7))-132;p[i]=(u&128?-s:s)/32768}
+  return p
+}
+// Contenedor Ogg con audio Opus: se abre en cualquier reproductor y en WhatsApp.
+function ogg(paquetes,muestras){
+  const tabla=new Uint32Array(256).map((_,i)=>{let c=i<<24;for(let k=0;k<8;k++)c=c<0?c<<1^0x04c11db7:c<<1;return c})
+  const paginas=[],serie=Math.random()*2**32>>>0;let sec=0
+  const pagina=(ps,pos,tipo)=>{
+    const lazos=[];for(const p of ps){let l=p.length;while(l>=255){lazos.push(255);l-=255}lazos.push(l)}
+    const u=new Uint8Array(27+lazos.length+ps.reduce((n,p)=>n+p.length,0)),v=new DataView(u.buffer)
+    u.set([79,103,103,83,0,tipo]);v.setUint32(6,pos%2**32,true);v.setUint32(10,Math.floor(pos/2**32),true);v.setUint32(14,serie,true);v.setUint32(18,sec++,true)
+    u[26]=lazos.length;u.set(lazos,27);let o=27+lazos.length;for(const p of ps){u.set(p,o);o+=p.length}
+    let c=0;for(const x of u)c=c<<8^tabla[(c>>>24^x)&255]
+    v.setUint32(22,c>>>0,true);paginas.push(u)
+  }
+  const t=s=>[...new TextEncoder().encode(s)],PRE=312
+  pagina([Uint8Array.from([...t('OpusHead'),1,1,PRE&255,PRE>>8,0x80,0x3e,0,0,0,0,0])],0,2)
+  pagina([Uint8Array.from([...t('OpusTags'),5,0,0,0,...t('LUKMI'),0,0,0,0])],0,0)
+  for(let i=0;i<paquetes.length;i+=50){const fin=i+50>=paquetes.length;pagina(paquetes.slice(i,i+50),fin?Math.min(paquetes.length*960,muestras*3+PRE):(i+50)*960,fin?4:0)}
+  return new Blob(paginas,{type:'audio/ogg'})
+}
+function wav(p){
+  const v=new DataView(new ArrayBuffer(44+p.length*2)),t=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)))
+  t(0,'RIFF');v.setUint32(4,36+p.length*2,true);t(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);t(36,'data');v.setUint32(40,p.length*2,true)
+  for(let i=0;i<p.length;i++)v.setInt16(44+i*2,p[i]*32767,true)
+  return new Blob([v.buffer],{type:'audio/wav'})
+}
+async function empaquetar(p){
+  const config={codec:'opus',sampleRate:16000,numberOfChannels:1,bitrate:24000}
+  try{
+    if(!(await AudioEncoder.isConfigSupported(config)).supported)throw 0
+    const paquetes=[];let falla=null
+    const e=new AudioEncoder({output:c=>{const u=new Uint8Array(c.byteLength);c.copyTo(u);paquetes.push(u)},error:x=>{falla=x}})
+    e.configure(config)
+    // Tramos de 20 ms y un poco de silencio al final para no perder la última palabra.
+    const largo=Math.ceil((p.length+320)/320)*320,todo=new Float32Array(largo);todo.set(p)
+    for(let i=0;i<largo;i+=16000){const d=todo.subarray(i,i+16000),a=new AudioData({format:'f32',sampleRate:16000,numberOfFrames:d.length,numberOfChannels:1,timestamp:i*62.5,data:d});e.encode(a);a.close()}
+    await e.flush();e.close()
+    if(falla||!paquetes.length)throw falla
+    return ogg(paquetes,p.length)
+  }catch{return wav(p)}
+}
+function ondas(p){
+  const n=30,paso=Math.max(1,Math.floor(p.length/n)),o=[]
+  for(let i=0;i<n;i++){let s=0;for(let k=i*paso;k<Math.min(p.length,(i+1)*paso);k++)s+=p[k]*p[k];o.push(Math.sqrt(s/paso))}
+  const m=Math.max(...o,.001);return o.map(x=>Math.round(12+x/m*88))
+}
+let lleno=0
+async function retirar(ids){
+  if(!grabando||retirando||Date.now()<lleno)return
+  retirando=true
+  try{
+    for(const id of ids){
+      if(!metas.has(id)){
+        const r=await fetch('/audio',{method:'POST',headers:{'X-Panel':token},body:JSON.stringify(id)});if(!r.ok)continue
+        const p=descomprimir(new Uint8Array(await r.arrayBuffer())),blob=await empaquetar(p),meta={id,fecha:Date.now(),tam:blob.size,seg:p.length/16000,ondas:ondas(p)}
+        await enBase('readwrite',(m,a)=>{m.put(meta);a.put(blob,id)})
+        metas.set(id,meta)
+      }
+      // El servidor la suelta recién cuando ya quedó guardada acá.
+      await pedir('audio-guardado',id)
+      cuentaAudios();if(abierta===id)historial()
+    }
+    vencidas()
+  }catch(e){
+    if(['QuotaExceededError','UnknownError'].includes(e?.name)){lleno=Date.now()+60000;toast('No hay espacio para guardar la grabación en este dispositivo')}
+  }finally{retirando=false}
+}
+const retencion=()=>Number($('#recRetention').value)
+function vencidas(){const d=retencion();if(d)return borrarAudios([...metas.values()].filter(m=>m.fecha<Date.now()-d*864e5).map(m=>m.id)).catch(()=>{})}
+function cuentaAudios(){
+  const n=metas.size;let t=0;for(const m of metas.values())t+=m.tam
+  poner('#recCount',(n?plural(n,'grabación guardada','grabaciones guardadas')+', '+mb(t)+'. ':'Todavía no hay grabaciones. ')+'No se guardan en el servidor.')
+  $('#recClearBtn').hidden=!n
+}
+async function mantener(){if(grabando&&token)try{await pedir('grabar',true)}catch{}}
+$('#recCheck').onchange=async e=>{
+  const quiere=e.target.checked
+  if(quiere&&!await preguntar('¿Grabar las llamadas?','Avisa a los contactos que la llamada se graba. Puedes ponerlo en el saludo de cada campaña.\n\nSe guardan en este navegador: si borras los datos de Chrome, se pierden.','Grabar')){e.target.checked=false;return}
+  try{await abrirBase();await pedir('grabar',quiere)}catch(x){e.target.checked=!quiere;await preguntar('No se pudo cambiar',x?.message||'Este navegador no permite guardar grabaciones.','Entendido',true);return}
+  grabando=quiere;try{localStorage.setItem('lukmi-grabar',quiere?'1':'0')}catch{}
+  if(quiere)navigator.storage?.persist?.().catch(()=>{})
+  toast(quiere?'Se graba desde la próxima llamada':'Ya no se graban las llamadas')
+}
+$('#recRetention').onchange=async e=>{
+  const d=retencion(),n=d?[...metas.values()].filter(m=>m.fecha<Date.now()-d*864e5).length:0
+  if(n&&!await preguntar('¿Borrar las viejas?','Se borran '+plural(n,'grabación','grabaciones')+' de este dispositivo.','Borrar')){e.target.value=leido('lukmi-retencion','30');return}
+  try{localStorage.setItem('lukmi-retencion',e.target.value)}catch{}
+  await vencidas();historial()
+}
+$('#recClearBtn').onclick=async()=>{if(await preguntar('¿Borrar todas las grabaciones?','Se borran '+plural(metas.size,'grabación','grabaciones')+' de este dispositivo. No hay otra copia.','Borrar todas')){try{await borrarAudios([...metas.keys()])}catch{toast('No se pudieron borrar')}historial()}}
+function reproductor(h){
+  const m=metas.get(h.id);if(!m)return ''
+  return '<div class="audio-box"><button id="audioPlayBtn" type="button" class="play-btn" data-play="'+esc(h.id)+'"></button><div id="audioWaveform" class="waveform" role="slider" tabindex="0" aria-label="Avance de la grabación" aria-valuemin="0" aria-valuemax="'+Math.round(m.seg)+'">'+m.ondas.map(x=>'<span class="w-bar" style="height:'+Number(x)+'%"></span>').join('')+'</div><span id="audioTimeText" class="audio-time mono"></span></div>'
+}
+const botonesAudio=h=>metas.has(h.id)?'<button type="button" class="btn btn-secondary" data-share="'+esc(h.id)+'">Compartir audio</button><button type="button" class="btn btn-text" data-borrar-audio="'+esc(h.id)+'">Borrar audio</button>':''
+function pintarAudio(){
+  const b=$('#audioPlayBtn');if(!b)return
+  const m=metas.get(b.dataset.play),es=suena===b.dataset.play,t=es?Math.min(audio.currentTime,m.seg):0,va=es&&!audio.paused
+  b.innerHTML=va?PAUSA:PLAY;b.setAttribute('aria-label',va?'Pausar grabación':'Escuchar grabación')
+  poner('#audioTimeText',mmss(Math.floor(t))+' / '+mmss(Math.round(m.seg)));$('#audioWaveform').setAttribute('aria-valuenow',Math.round(t))
+  const lit=Math.round(t/m.seg*m.ondas.length);$$('#audioWaveform .w-bar').forEach((x,i)=>x.classList.toggle('played',i<lit))
+}
+function parar(){audio.pause();audio.removeAttribute('src');URL.revokeObjectURL(urlAudio);suena=null;pintarAudio()}
+async function preparar(id){if(suena===id)return;const blob=await leerAudio(id);if(!blob)throw 0;parar();suena=id;audio.src=urlAudio=URL.createObjectURL(blob)}
+async function escuchar(id){
+  try{if(suena===id&&!audio.paused)audio.pause();else{await preparar(id);await audio.play()}}catch(e){if(e?.name!=='AbortError')toast('No se pudo abrir la grabación')}
+  pintarAudio()
+}
+async function saltar(id,parte){try{await preparar(id);audio.currentTime=Math.max(0,Math.min(1,parte))*metas.get(id).seg}catch{}pintarAudio()}
+for(const e of ['timeupdate','play','pause','ended','seeked'])audio.addEventListener(e,pintarAudio)
+async function compartir(id){
+  const h=detalle.historial.find(x=>x.id===id),blob=await leerAudio(id).catch(()=>null);if(!blob){toast('No se pudo abrir la grabación');return}
+  const nombre=['LUKMI',(h.nombre||'').normalize('NFD').replace(/\p{M}/gu,'').replace(/[^a-z0-9]+/gi,' ').trim().replace(/ /g,'-'),h.tel,dia(h.fecha)].filter(Boolean).join('-')+(blob.type==='audio/wav'?'.wav':'.ogg'),f=new File([blob],nombre,{type:blob.type})
+  if(navigator.canShare?.({files:[f]}))try{return await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')return}
+  const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=nombre;a.click();setTimeout(()=>URL.revokeObjectURL(u),3000);toast('Grabación descargada')
+}
+const leido=(k,v)=>{try{return localStorage.getItem(k)??v}catch{return v}}
+async function iniciarGrabaciones(){
+  $('#recRetention').value=leido('lukmi-retencion','30');grabando=$('#recCheck').checked=leido('lukmi-grabar','0')==='1'
+  try{for(const m of await enBase('readonly',m=>m.getAll()))metas.set(m.id,m)}catch{}
+  await vencidas();cuentaAudios();historial();mantener();setInterval(mantener,60000)
+}
+
 /* ---------- inicio ---------- */
 let cargando=false
 async function cargar(v){
@@ -2178,7 +2362,7 @@ async function cargar(v){
 }
 let t='light';try{t=localStorage.getItem('lukmi-tema')||t;borrador=JSON.parse(sessionStorage.getItem('lukmi'))||[]}catch{}
 tema(t);ir();cola();vivo();historial()
-if(token){latir();setInterval(latir,1000)}
+if(token){iniciarGrabaciones();latir();setInterval(latir,1000)}
 else{linea(false,'Sin servidor');avisar('Abre el panel desde el servidor de LUKMI. Este archivo solo no puede llamar.')}
 })()
   </script>

@@ -42,6 +42,10 @@ Al terminar cada llamada, Gemini la clasifica y la resume en una frase. No se gu
 
 En el panel, cada campaña tiene empresa, saludo, objetivo e información, y se elige al armar la lista. Se guardan en `~/.lukmi-voice/campanas.json`. La campaña principal usa además la base SQLite. Si una campaña se borra o no se puede leer, sus números quedan en «Revisar» y no se los llama.
 
+## Grabaciones
+
+Se activan en Ajustes y vienen apagadas. El servidor mezcla las dos voces solo en memoria (máximo 40 MB y 2 horas) y el panel las retira al terminar cada llamada, las comprime en Opus y las guarda en el navegador de ese dispositivo. No se escribe audio en el disco del servidor. Si se borran los datos del navegador, se pierden.
+
 ## Dejarlo encendido
 
 `bash scripts/instalar-servicio.sh` instala el servicio de systemd `lukmi-voice`, que arranca con el servidor y vuelve si se cae. Usa sudo. Los registros se ven con `journalctl -u lukmi-voice`. Para apagarlo, `sudo systemctl disable --now lukmi-voice`. Después de cambiar el código, repetí el mismo comando con la lista en pausa.

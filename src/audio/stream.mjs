@@ -87,6 +87,7 @@ export function createStream({
     if (!c.n) c.ready = false;
     try {
       const result = c.v.coordinator.feedLiveAudio(c.id, block);
+      c.grabacion?.agregar(1, block);
       result?.catch?.(() => finish(c, 'error de salida'));
       c.tx += i;
     } catch {
@@ -116,6 +117,7 @@ export function createStream({
 
     if (c.paused) log('ENTRADA recuperada');
     c.stats.validos++;
+    c.grabacion?.agregar(0, pcm);
     c.last = now();
     c.firstRx ??= c.last;
     c.filled = c.last;
