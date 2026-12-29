@@ -32,7 +32,9 @@ export function crearArchivo(ruta, log) {
           rechazos,
           resultado,
           resumen,
-          segundos
+          segundos,
+          nombre,
+          campana
         }) => ({
           tel,
           // Si el programa se cortó durante esta llamada, no se vuelve a llamar solo.
@@ -42,6 +44,12 @@ export function crearArchivo(ruta, log) {
           }),
           ...(Number.isInteger(rechazos) && {
             rechazos
+          }),
+          ...(texto(nombre) && {
+            nombre
+          }),
+          ...(texto(campana) && {
+            campana
           }),
           ...(texto(resultado) && {
             resultado

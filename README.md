@@ -38,6 +38,10 @@ Con la cola pausada y sin llamadas activas, detené el proceso anterior antes de
 
 Al terminar cada llamada, Gemini la clasifica y la resume en una frase. No se guarda el audio ni el diálogo. En `~/.lukmi-voice` (o LUKMI_DATOS) quedan `historial.jsonl`, `no-llamar.json` y `ajustes.json`. Quien pide que no lo llamen más se agrega solo a «No llamar». Si ese archivo no se puede leer, LUKMI no llama a nadie. El horario usa la hora de Bolivia.
 
+## Campañas
+
+En el panel, cada campaña tiene empresa, saludo, objetivo e información, y se elige al armar la lista. Se guardan en `~/.lukmi-voice/campanas.json`. La campaña principal usa además la base SQLite. Si una campaña se borra o no se puede leer, sus números quedan en «Revisar» y no se los llama.
+
 ## Dejarlo encendido
 
 `bash scripts/instalar-servicio.sh` instala el servicio de systemd `lukmi-voice`, que arranca con el servidor y vuelve si se cae. Usa sudo. Los registros se ven con `journalctl -u lukmi-voice`. Para apagarlo, `sudo systemctl disable --now lukmi-voice`. Después de cambiar el código, repetí el mismo comando con la lista en pausa.

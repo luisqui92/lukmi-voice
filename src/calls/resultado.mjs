@@ -78,12 +78,18 @@ export function crearResultados({
     return null
   }
 
+  const datos = item => ({
+    id: randomUUID(),
+    fecha: new Date().toISOString(),
+    tel: item.tel,
+    nombre: item.nombre,
+    campana: registro.campana(item.campana)?.nombre
+  })
+
   // Los que no llegaron a conversar.
   function sinConversacion(item, resultado) {
     registro.anotar({
-      id: randomUUID(),
-      fecha: new Date().toISOString(),
-      tel: item.tel,
+      ...datos(item),
       resultado,
       resumen: '',
       segundos: 0
@@ -91,9 +97,7 @@ export function crearResultados({
   }
   async function terminada(item, dialogo, segundos) {
     const base = {
-      id: randomUUID(),
-      fecha: new Date().toISOString(),
-      tel: item.tel,
+      ...datos(item),
       segundos
     }
 

@@ -54,7 +54,8 @@ try {
     ...deps,
     queue,
     log,
-    terminada: resultados.terminada
+    terminada: resultados.terminada,
+    campana: registro.campana
   })
   startWhatsApp({
     ...deps,

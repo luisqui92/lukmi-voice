@@ -18,7 +18,8 @@ export function crearCola({
     guardar = () => {},
     registro = null,
     sinConversacion = () => {},
-    log = () => {}
+    log = () => {},
+    desde = 0
   const rechazos = new Set()
 
   function pause() {
@@ -57,12 +58,25 @@ export function crearCola({
       locked,
       online: !!line,
       busy: !!active,
+      segundos: active ? Math.max(0, Math.round((now() - desde) / 1000)) : 0,
+      espera: run && !active ? Math.max(0, Math.ceil((notBefore - now()) / 1000)) : 0,
+      version: registro?.version(),
       fuera: registro ? !registro.abierto() : false,
       ajustes: registro?.ajustes()
     }
   }
 
-  function start(tels) {
+  // Acepta una lista de números, o { lista: [{ tel, nombre }], campana }.
+  function start(datos) {
+    const lista = Array.isArray(datos) || !datos ? datos : datos.lista?.map(i => i?.tel)
+    const nombres = new Map(Array.isArray(datos) || !datos ? [] : datos.lista?.map(i => [i?.tel, i?.nombre]))
+    const campana = datos?.campana
+    if (campana !== undefined && !registro?.campana(campana)) throw Error('Elegí una campaña')
+    if (datos && !lista) throw Error('Lista inválida')
+    return iniciar(lista, nombres, campana)
+  }
+
+  function iniciar(tels, nombres, campana) {
     if (!line) throw Error('WhatsApp desconectado')
     if (locked) throw Error('Revisá la conexión')
     if (registro?.danado()) throw Error('No se pudo leer la lista de no llamar. Revisá el servidor.')
@@ -76,9 +90,16 @@ export function crearCola({
       if (!Array.isArray(tels) || !tels.length || tels.length > 50 || new Set(tels).size !== tels.length) throw Error()
       items = tels.map(tel => {
         if (typeof tel !== 'string' || !/^[67]\d{7}$/.test(tel) || '591' + tel === line.self) throw Error()
+        const nombre = nombres.get(tel)
         return {
           tel,
-          status: 'Pendiente'
+          status: 'Pendiente',
+          ...(typeof nombre === 'string' && nombre.trim() && {
+            nombre: nombre.trim().slice(0, 60)
+          }),
+          ...(campana && {
+            campana
+          })
         }
       })
       notBefore = 0
@@ -92,15 +113,16 @@ export function crearCola({
     if (registro && (registro.danado() || !registro.abierto())) return
     const item = items.find(i => i.status === 'Pendiente')
     if (!item) return pause()
-    if (registro?.bloqueado(item.tel)) {
-      item.status = 'No llamar'
+    // Sin su campaña no se llama: diría el mensaje de otro cliente.
+    if (registro && (registro.bloqueado(item.tel) || !registro.campana(item.campana))) {
+      item.status = registro.bloqueado(item.tel) ? 'No llamar' : 'Revisar'
       if (!items.some(i => i.status === 'Pendiente')) pause()
       return guardar()
     }
     const {
       v
     } = line
-    const inicio = now()
+    const inicio = desde = now()
     active = item;
     item.status = 'Marcando'
     guardar()
@@ -194,6 +216,7 @@ export function crearCola({
       call.on('connected', () => {
         if (done || answered || cancelada) return
         answered = true;
+        desde = now()
         seguidos = 0
         clearTimeout(ring);
         clearTimeout(limit)

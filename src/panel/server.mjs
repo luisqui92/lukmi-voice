@@ -33,14 +33,24 @@ export function serve(port = 8176) {
       let body = ''
       for await (const part of req) {
         body += part;
-        if (body.length > 2048) throw Error()
+        if (body.length > 32768) throw Error()
       }
-      if (['/start', '/ajustes', '/no-llamar'].includes(req.url)) {
+      if (['/start', '/ajustes', '/no-llamar', '/campana'].includes(req.url)) {
         const data = JSON.parse(body)
         try {
           if (req.url === '/start') queue.start(data)
           else if (req.url === '/ajustes') registro.ajustar(data)
-          else registro.bloquear(data?.tel, data?.quitar === true)
+          else if (req.url === '/campana') {
+            if (data?.borrar) {
+              if (queue.state().items.some(i => i.campana === data.borrar && !['Finalizada', 'No atendió', 'Sin conexión', 'Sin audio', 'Revisar', 'No llamar'].includes(i.status))) throw Error('Hay números pendientes con esta campaña')
+              registro.borrarCampana(data.borrar)
+            } else data.id = registro.guardarCampana(data)
+            res.setHeader('Content-Type', 'application/json')
+            return res.end(JSON.stringify({
+              id: data.id,
+              campanas: registro.campanas()
+            }))
+          } else registro.bloquear(data?.tel, data?.quitar === true)
         } catch (e) {
           res.writeHead(400, {
             'Content-Type': 'text/plain;charset=utf-8'
@@ -51,6 +61,7 @@ export function serve(port = 8176) {
       else if (req.url === '/detalle') {
         res.setHeader('Content-Type', 'application/json')
         return res.end(JSON.stringify({
+          campanas: registro.campanas(),
           noLlamar: registro.bloqueados(),
           historial: registro.historial()
         }))

@@ -9,6 +9,13 @@ import {
   join
 } from 'node:path'
 
+import {
+  randomUUID
+} from 'node:crypto'
+import {
+  BASE
+} from '../gemini/prompt.mjs'
+
 const TEL = /^[67]\d{7}$/
 const HORA = /^([01]\d|2[0-3]):[0-5]\d$/
 const minutos = h => Number(h.slice(0, 2)) * 60 + Number(h.slice(3))
@@ -26,7 +33,10 @@ export function crearRegistro(carpeta, log, ahora = Date.now) {
       pausa: 20
     },
     bloqueados = new Set(),
-    danado = false
+    danado = false,
+    campanas = [BASE],
+    campanasMal = false,
+    version = 1
 
   function leer(nombre, usar) {
     try {
@@ -64,14 +74,58 @@ export function crearRegistro(carpeta, log, ahora = Date.now) {
     bloqueados = new Set(l)
   })
 
+  function limpiar(c, id) {
+    const t = (v, max, falta) => {
+      const s = typeof v === 'string' ? v.trim() : ''
+      if (!s && falta) throw Error(falta)
+      if (s.length > max) throw Error(`Texto demasiado largo: máximo ${max} caracteres`)
+      return s
+    }
+    return {
+      id,
+      nombre: t(c?.nombre, 60, 'Escribí el nombre de la campaña'),
+      empresa: t(c?.empresa, 60, 'Escribí el nombre de la empresa'),
+      saludo: t(c?.saludo, 300, 'Escribí el saludo').replace(/\s+/g, ' '),
+      objetivo: t(c?.objetivo, 500),
+      info: t(c?.info, 6000, id !== BASE.id && 'Escribí la información que puede dar LUKMI')
+    }
+  }
+  campanasMal = !leer('campanas.json', l => {
+    if (!Array.isArray(l) || !l.every(c => typeof c?.id === 'string')) throw Error()
+    const lista = l.map(c => limpiar(c, c.id))
+    campanas = lista.some(c => c.id === BASE.id) ? lista : [BASE, ...lista]
+  })
+
+  function escribirCampanas(lista) {
+    if (campanasMal) throw Error('No se pudieron leer las campañas. Revisá el servidor.')
+    escribir('campanas.json', lista)
+    campanas = lista
+  }
+
   function bloquear(tel, quitar = false) {
     if (typeof tel !== 'string' || !TEL.test(tel)) throw Error('Número inválido')
     if (danado) throw Error('No se pudo leer la lista de no llamar')
     if (quitar) bloqueados.delete(tel)
     else bloqueados.add(tel)
+    version++
     escribir('no-llamar.json', [...bloqueados])
   }
   return {
+    version: () => version,
+    campanas: () => campanas,
+    campana: id => campanas.find(c => c.id === (id ?? BASE.id)) ?? null,
+    guardarCampana(c) {
+      const vieja = c?.id && campanas.find(x => x.id === c.id)
+      if (c?.id && !vieja) throw Error('Esa campaña ya no existe')
+      if (!vieja && campanas.length >= 30) throw Error('Máximo 30 campañas')
+      const nueva = limpiar(c, vieja ? vieja.id : randomUUID())
+      escribirCampanas(vieja ? campanas.map(x => x === vieja ? nueva : x) : [...campanas, nueva])
+      return nueva.id
+    },
+    borrarCampana(id) {
+      if (id === BASE.id) throw Error('La campaña principal no se puede borrar')
+      escribirCampanas(campanas.filter(c => c.id !== id))
+    },
     ajustes: () => ajustes,
     ajustar(a) {
       const nuevo = validar(a)
@@ -89,6 +143,7 @@ export function crearRegistro(carpeta, log, ahora = Date.now) {
     },
     // Una línea por anotación. La última con el mismo id reemplaza a las anteriores.
     anotar(r) {
+      version++
       try {
         appendFileSync(ruta('historial.jsonl'), JSON.stringify(r) + '\n', {
           mode: 0o600

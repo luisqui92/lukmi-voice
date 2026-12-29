@@ -16,7 +16,8 @@ export function createCalls({
   log,
   now = () => performance.now(),
   acceptDelay = 500,
-  terminada = () => {}
+  terminada = () => {},
+  campana = () => null
 }) {
   const getCurrent = () => current
   const {
@@ -78,6 +79,7 @@ export function createCalls({
       id,
       outgoing,
       item,
+      campana: item ? campana(item.campana) : null,
       dialogo: [],
       pre: [],
       gen: 0,

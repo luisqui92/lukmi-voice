@@ -1,160 +1,571 @@
-<!doctype html><html lang=es><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>LUKMI · Llamadas</title>
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#172e4c">
+<title>LUKMI · Llamadas</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f7f6f1;color:#192d47;font:16px Arial,sans-serif}main,header{width:min(1120px,92%);margin:auto}header,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}header{height:84px;border-bottom:1px solid #cdd0cb}b.logo{letter-spacing:-2px;font-size:28px;font-weight:1000}i{color:#e34c21;font-style:normal}small,.status{font: bold 12px monospace;letter-spacing:1px;text-transform:uppercase}.status{color:#795331;background:#faebd5;padding:10px 14px;border-radius:20px}h1{font-size:clamp(36px,5vw,62px);letter-spacing:-.056em;margin:46px 0 32px}section{display:grid;grid-template-columns:340px 1fr;gap:40px}form{border-radius:16px;background:#172e4c;padding:26px;color:white;align-self:start}h2{letter-spacing:-.04em;font-size:24px;margin:0 0 16px}p{font-size:14px;line-height:1.5;color:#57677a}form p{color:#d4deea}input,textarea,button{font:inherit;color:inherit;border:0;border-radius:8px;padding:14px}input,textarea{background:#fff;color:#192d47;width:100%;margin:8px 0 18px}textarea{resize:vertical;font:18px/1.5 monospace}label{font-size:14px;font-weight:bold}button{cursor:pointer;font-weight:700;background:#e5e9ec}button:hover{filter:brightness(.95)}form button{width:100%;background:#ff7951;color:#17263f}button:disabled{cursor:not-allowed;background:#d9ddd9;color:#59646b}article{min-width:0;padding:12px 0}article h2{margin:0}.head{margin:24px 0 0;border-block:1px solid #cdd0cb;padding:14px 0;color:#586878}.grid{display:grid;grid-template-columns:36px 1fr 102px 42px;align-items:center;gap:6px}.entry{border-bottom:1px solid #dadbd6;padding:12px 0}.entry button{background:none;font-size:24px;padding:6px}.entry strong{display:block;font: bold 17px monospace;overflow-wrap:anywhere}.entry span{overflow-wrap:anywhere}.entry em{font:14px Arial;color:#526479}#empty{text-align:center;padding:42px 0;border-bottom:1px solid #cdd0cb}#empty svg{width:178px;display:block;margin:auto auto 18px}#empty p{margin:6px 0}footer{margin-top:24px;flex-wrap:wrap}#notice{font-size:14px;color:#ffe0ac;line-height:1.4;margin-top:12px}#count{background:#e6e6df;border-radius:20px;padding:7px 12px;font:bold 15px monospace}#list{max-height:385px;overflow:auto}aside{margin:34px 0;padding-top:18px;border-top:1px solid #cdd0cb;color:#596879;font-size:13px;line-height:1.6}
-@media(max-width:850px){section{grid-template-columns:285px 1fr;gap:22px}form{padding:20px}.grid{grid-template-columns:22px 1fr 76px 32px}.entry strong{font-size:14px}}@media(max-width:710px){section{display:block}article{margin-top:20px}header{height:66px}h1{margin:26px 0}.status{font-size:10px}textarea{height:80px}#empty{padding:22px 0}footer button{flex:1}}
-#extra{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:40px;padding-top:28px;border-top:1px solid #cdd0cb}#extra input{border:1px solid #cdd0cb}#hist{grid-column:1/-1}#horas{display:flex;gap:12px;flex-wrap:wrap}#horas label{flex:1;min-width:110px}.fila{border-bottom:1px solid #dadbd6;padding:12px 0;font-size:14px;overflow-wrap:anywhere}.fila b{font:bold 15px monospace}.fila button{padding:6px 10px;margin-left:10px}.entry .res{display:block;font-size:13px;color:#526479}.lista{max-height:420px;overflow:auto}#extra[hidden]{display:none}@media(max-width:710px){#extra{display:block}#extra>div{margin-bottom:32px}}
+:root{
+  --marino:#172e4c;--marino-2:#24446c;--tinta:#192d47;--gris:#526479;--linea:#d8dad3;--fondo:#f7f6f1;--hoja:#fff;
+  --naranja:#ff7951;--naranja-2:#ff8f6c;--brasa:#c23c14;
+  --verde:#14593a;--verde-f:#dcf1e4;--ambar:#754600;--ambar-f:#fbe8c4;--rojo:#96241a;--rojo-f:#fbe2dd;--neutro-f:#e9ebe8;
+  --r:10px
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:16px/1.45 system-ui,Roboto,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3,p{margin:0}
+h1{font-size:28px;line-height:1.15;letter-spacing:-.025em;font-weight:750;text-wrap:balance}
+h2{font-size:18px;line-height:1.3;letter-spacing:-.01em;font-weight:700}
+button,input,textarea,select{font:inherit;color:inherit}
+button{min-height:48px;padding:10px 18px;border:0;border-radius:var(--r);background:#e3e7ea;font-weight:650;cursor:pointer;touch-action:manipulation}
+button:hover{background:#d7dde1}
+button:disabled{cursor:not-allowed;background:#e6e7e2;color:#6b7480}
+.fuerte{background:var(--naranja);color:#14243b}
+.fuerte:hover{background:var(--naranja-2)}
+.plano{background:none;color:var(--brasa);padding-inline:12px}
+.plano:hover{background:#efeee7}
+:focus-visible{outline:3px solid #2f6fd0;outline-offset:2px}
+input,textarea,select{width:100%;min-height:48px;padding:11px 14px;background:var(--hoja);border:1px solid #a9b1b6;border-radius:var(--r)}
+textarea{display:block;resize:vertical;line-height:1.5}
+label{display:block;font-weight:650;font-size:15px}
+label>input,label>textarea,label>select{margin-top:6px;font-weight:400;font-size:16px}
+.ayuda{color:var(--gris);font-size:14px;font-weight:400}
+.mal{color:var(--rojo)}
+.ancho{width:min(1160px,100% - 40px);margin-inline:auto}
+
+/* Cabecera: marca, secciones y estado de la línea */
+header{background:var(--fondo);border-bottom:1px solid var(--linea)}
+header .ancho{display:flex;align-items:center;gap:28px;min-height:68px}
+.logo{font-size:26px;font-weight:900;letter-spacing:-.07em}
+.logo i{color:var(--brasa);font-style:normal}
+nav{display:flex;gap:4px;align-self:stretch}
+nav a{display:flex;align-items:center;gap:8px;padding:0 14px;color:var(--gris);font-weight:650;text-decoration:none;border-bottom:3px solid transparent;border-top:3px solid transparent}
+nav a:hover{color:var(--tinta)}
+nav a[aria-current]{color:var(--tinta);border-bottom-color:var(--naranja)}
+nav b{min-width:24px;padding:1px 7px;border-radius:12px;background:var(--verde-f);color:var(--verde);font-size:13px;text-align:center}
+.linea{display:flex;align-items:center;gap:8px;margin-left:auto;font-size:14px;font-weight:600;white-space:nowrap}
+.linea::before{content:"";width:10px;height:10px;border-radius:50%;background:#8b949c}
+.linea.bien::before{background:#1f9a5f}
+.linea.mal::before{background:#d43d2a}
+
+/* La llamada en curso: visible desde cualquier sección */
+#vivo{position:sticky;top:0;z-index:5;background:var(--marino);color:#fff}
+#vivo .ancho{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 24px;padding-block:14px}
+#reloj{grid-row:span 2;min-width:3.1ch;font-size:40px;line-height:1;font-weight:700;letter-spacing:-.03em}
+#quien{font-size:19px;font-weight:700;overflow-wrap:anywhere}
+#detalleVivo{color:#c9d6e6;font-size:15px}
+#pausar{grid-column:3;grid-row:1/3}
+#vivo .barra{height:4px;background:#0e2039}
+#avance{height:100%;background:var(--naranja);transform-origin:left;transition:transform .4s ease-out}
+#vivo.quieto #reloj{display:none}
+#vivo.quieto .ancho{grid-template-columns:1fr auto}
+#vivo.quieto #pausar{grid-column:2}
+
+#aviso{background:var(--rojo-f);color:var(--rojo);font-weight:600}
+#aviso.ambar{background:var(--ambar-f);color:var(--ambar)}
+#aviso .ancho{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:12px}
+#aviso button{background:#fff;color:inherit}
+
+main{padding-block:32px 72px}
+.titulo{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.hoja{background:var(--hoja);border:1px solid var(--linea);border-radius:14px;padding:22px}
+.campos{display:grid;gap:18px}
+.fila2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.botones{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+/* Llamar */
+#armar{display:grid;grid-template-columns:minmax(290px,380px) 1fr;gap:28px;align-items:start}
+#armar.sola{grid-template-columns:1fr}
+.contactos{list-style:none;margin:0;padding:0}
+.contactos li{display:grid;grid-template-columns:2.2ch minmax(0,1fr) auto;gap:2px 14px;align-items:center;min-height:60px;padding:10px 0;border-top:1px solid var(--linea)}
+.contactos li:first-child{border-top:0}
+.contactos .n{color:var(--gris);font-size:14px;text-align:right}
+.contactos li.ahora{margin-inline:-12px;padding-inline:12px;background:#fff1eb;border-radius:var(--r);border-top-color:transparent}
+.contactos li.ahora+li{border-top-color:transparent}
+.dato b{font-weight:650;overflow-wrap:anywhere}
+.dato span{color:var(--gris);font-size:15px}
+.dato p{color:var(--gris);font-size:15px;max-width:68ch;overflow-wrap:anywhere}
+.quitar{width:48px;padding:0;background:none;color:var(--gris);font-size:24px;font-weight:400}
+.vacio{padding:36px 12px;text-align:center;color:var(--gris)}
+.vacio b{display:block;color:var(--tinta);font-size:18px;margin-bottom:4px}
+.pie{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px;padding-top:18px;border-top:1px solid var(--linea)}
+#cierre{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+
+/* Resultado: siempre con palabra, el color solo ayuda */
+.r{display:inline-block;padding:4px 11px;border-radius:14px;background:var(--neutro-f);color:#435060;font-size:14px;font-weight:650;white-space:nowrap}
+.r.si{background:var(--verde-f);color:var(--verde)}
+.r.luego{background:var(--ambar-f);color:var(--ambar)}
+.r.nunca{background:var(--rojo-f);color:var(--rojo)}
+.r.ya{background:var(--naranja);color:#14243b}
+
+/* Resultados */
+.tramo{display:flex;background:#e6e8e3;border-radius:var(--r);padding:4px}
+.tramo button{min-height:44px;padding:6px 16px;background:none}
+.tramo button[aria-pressed=true]{background:var(--hoja);box-shadow:0 1px 3px #172e4c33}
+#filtros{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+#filtros button{display:flex;align-items:baseline;gap:9px;background:var(--hoja);border:1px solid var(--linea);font-size:15px}
+#filtros button b{font-size:20px}
+#filtros button[aria-pressed=true]{background:var(--marino);border-color:var(--marino);color:#fff}
+#filtros .si b{color:var(--verde)}
+#filtros .si[aria-pressed=true] b{color:#fff}
+.dia{margin:26px 0 6px;font-size:15px;color:var(--gris);font-weight:650}
+.dia:first-child{margin-top:0}
+.res{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:14px 0;border-top:1px solid var(--linea)}
+.res time{color:var(--gris);font-size:15px;align-self:start;padding-top:3px}
+.res .cab{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}
+.res a{display:inline-flex;align-items:center;min-height:48px;padding:0 16px;border-radius:var(--r);background:var(--verde-f);color:var(--verde);font-weight:650;text-decoration:none;white-space:nowrap}
+
+/* Campañas y ajustes */
+.dos{display:grid;grid-template-columns:minmax(230px,300px) 1fr;gap:28px;align-items:start}
+.pila{display:grid;gap:8px}
+.pila button{text-align:left;background:var(--hoja);border:1px solid var(--linea);overflow-wrap:anywhere}
+.pila button span{display:block;color:var(--gris);font-size:14px;font-weight:400}
+.pila button[aria-current]{border-color:var(--marino);box-shadow:inset 0 0 0 1px var(--marino)}
+.pila .plano{border:0;background:none}
+.iguales{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
+.junto{display:flex;gap:10px;align-items:flex-end}
+.junto label{flex:1}
+
+dialog{width:min(460px,calc(100% - 32px));padding:26px;border:0;border-radius:16px;color:var(--tinta);background:var(--hoja)}
+dialog::backdrop{background:#0e2039a8}
+dialog p{margin:10px 0 22px;color:var(--gris);white-space:pre-line}
+dialog .botones{justify-content:flex-end}
+
+@media(max-width:900px){
+  header .ancho{gap:16px}
+  nav a{padding:0 10px}
+  #armar{grid-template-columns:minmax(260px,300px) 1fr;gap:20px}
+  .hoja{padding:18px}
+  .dos{grid-template-columns:220px 1fr;gap:20px}
+}
+@media(max-width:700px){
+  .ancho{width:calc(100% - 32px)}
+  header .ancho{min-height:58px}
+  nav{position:fixed;inset:auto 0 0;z-index:6;background:var(--hoja);border-top:1px solid var(--linea);justify-content:space-around;padding-bottom:env(safe-area-inset-bottom)}
+  nav a{flex:1;justify-content:center;min-height:58px;padding:0 4px;font-size:14px;gap:5px}
+  main{padding-block:24px 110px}
+  #armar,.dos,.iguales{grid-template-columns:minmax(0,1fr)}
+  #reloj{font-size:32px}
+  #filtros{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding:4px 16px}
+  #filtros button{flex:none}
+  #vivo .ancho{gap:2px 14px}
+  .res{grid-template-columns:minmax(0,1fr)}
+  .res time{padding:0}
+  .res a{justify-self:start}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-<header><b class=logo>LUKMI<i>.</i></b><div class=status>● &nbsp;Telefonía sin conectar</div></header>
-<main><h1>Llamadas salientes<i>.</i></h1><section>
-<form id=f><h2>Agregar a la lista</h2>
-<label for=nums>Números de WhatsApp</label><textarea id=nums rows=4 required placeholder="7XXX XXXX&#10;6XXX XXXX"></textarea>
-<label for=name>Nombre <span style="font-weight:400">· opcional para un número</span></label><input id=name maxlength=60 placeholder="Nombre o empresa">
-<button>＋ Agregar números</button><div role=status id=notice></div>
-<p>Bolivia (+591) · Pegá un número por línea, con o sin código de país.</p></form>
-<article><div class=row><h2>Orden de llamadas</h2><span id=count>0</span></div>
-<div class="head grid"><small>Nº</small><small>Contacto</small><small>Estado</small></div>
-<div id=list></div><div id=empty>
-<svg viewBox="0 0 180 76" fill="none" stroke="#e4512a" stroke-linecap="round" stroke-width="4"><path d="M4 38h3m8-8v16m10-27v38m10-32v26m10-17v8m90-8v8m10-17v26m10-32v38m10-27v16m8-8h3"/><circle cx="90" cy="38" r="34" fill="#fbe5d8" stroke="none"/><path fill="#192d47" stroke="none" d="M70 25q1-6 9-7l7 12-6 6q5 10 14 13l6-6 12 7q-1 9-9 10Q76 56 70 25"/></svg>
-<b>Tu lista está vacía</b><p>Agregá el primer número para empezar.</p></div>
-<footer><button id=save disabled>Exportar lista</button><button id=new hidden>Nueva lista</button><button id=dial disabled>Iniciar llamadas →</button></footer>
-<p id=hint>Podés probar la secuencia sin llamar a nadie.</p>
-</article></section>
-<div id=extra hidden>
-<div><h2>Horario y pausas</h2><div id=horas><label>Desde<input id=desde type=time></label><label>Hasta<input id=hasta type=time></label><label>Pausa (segundos)<input id=pausa type=number min=0 max=3600></label></div><button id=guardar>Guardar horario</button><p id=avisoHoras>Hora de Bolivia. Fuera de este horario la lista espera y sigue sola al abrir.</p></div>
-<div><h2>No llamar</h2><label for=bloq>Número</label><input id=bloq inputmode=tel placeholder="7XXX XXXX"><button id=bloquear>Agregar</button><p id=avisoBloq>LUKMI agrega solo a quien pide que no lo llamen más.</p><div id=bloqueados class=lista></div></div>
-<div id=hist><div class=row><h2>Resultados</h2><button id=csv>Exportar CSV</button></div><div id=historial class=lista></div></div>
+</head>
+<body>
+<header><div class="ancho">
+  <span class="logo">LUKMI<i>.</i></span>
+  <nav aria-label="Secciones">
+    <a href="#llamar">Llamar</a>
+    <a href="#resultados">Resultados <b id="nuevos" hidden></b></a>
+    <a href="#campanas">Campañas</a>
+    <a href="#ajustes">Ajustes</a>
+  </nav>
+  <span class="linea" id="linea" role="status">Conectando</span>
+</div></header>
+
+<div id="vivo" hidden>
+  <div class="ancho">
+    <span id="reloj" aria-hidden="true"></span>
+    <span id="quien" role="status"></span>
+    <span id="detalleVivo"></span>
+    <button id="pausar" class="fuerte"></button>
+  </div>
+  <div class="barra"><div id="avance"></div></div>
 </div>
-<aside>Vista de prueba · Los números quedan en esta pestaña hasta que la cierres o recargues. Exportá la lista para conservarla. Esta vista no envía datos ni realiza llamadas.</aside></main>
+<div id="aviso" role="alert" hidden><div class="ancho"><span id="avisoTexto"></span><button id="recargar" hidden>Recargar</button></div></div>
+
+<main class="ancho">
+<section id="s-llamar">
+  <div class="titulo"><h1 id="tituloLlamar">Nueva lista</h1></div>
+  <div id="cierre" class="hoja" hidden><div id="cierreTexto" class="botones"></div><div class="botones"><button id="verResultados">Ver resultados</button><button id="otra" class="fuerte">Nueva lista</button></div></div>
+  <div id="armar">
+    <form id="f" class="hoja campos">
+      <label>Campaña<select id="campana"></select></label>
+      <label>Números de WhatsApp<textarea id="nums" rows="7" placeholder="7XXX XXXX Juan Pérez&#10;6XXX XXXX" aria-describedby="notaNums"></textarea></label>
+      <p class="ayuda" id="notaNums">Uno por línea, con o sin +591. Al lado podés escribir el nombre.</p>
+      <button id="agregar">Agregar a la lista</button>
+      <p id="notice" class="ayuda" role="status"></p>
+    </form>
+    <div class="hoja">
+      <div class="titulo" style="margin-bottom:10px"><h2>Orden de llamadas</h2><span class="ayuda" id="cuenta"></span></div>
+      <div id="empty" class="vacio"><b>Todavía no hay números</b>Agregá el primero para poder llamar.</div>
+      <ol id="list" class="contactos"></ol>
+      <div class="pie" id="pie"><button id="save">Exportar lista</button><button id="dial" class="fuerte">Iniciar llamadas</button></div>
+    </div>
+  </div>
+</section>
+
+<section id="s-resultados" hidden>
+  <div class="titulo"><h1>Resultados</h1><div class="botones"><div class="tramo" id="tramo" role="group" aria-label="Período"><button data-d="1">Hoy</button><button data-d="7">7 días</button><button data-d="0">Todo</button></div><button id="csv">Exportar a Excel (CSV)</button></div></div>
+  <div id="filtros" role="group" aria-label="Filtrar por resultado"></div>
+  <div class="hoja">
+    <div id="repetir" class="titulo" style="margin-bottom:12px" hidden><span class="ayuda" id="repetirTexto"></span><button id="repetirBoton">Preparar lista con estos</button></div>
+    <div id="historial"></div>
+    <button id="mas" hidden>Ver más</button>
+  </div>
+</section>
+
+<section id="s-campanas" hidden>
+  <div class="titulo"><h1>Campañas</h1></div>
+  <div class="dos">
+    <div class="pila" id="listaCampanas"></div>
+    <form id="fc" class="hoja campos">
+      <div class="fila2">
+        <label>Nombre de la campaña<input id="cNombre" maxlength="60" required></label>
+        <label>Empresa que llama<input id="cEmpresa" maxlength="60" required></label>
+      </div>
+      <label>Saludo al atender<textarea id="cSaludo" rows="3" maxlength="300" required></textarea></label>
+      <p class="ayuda">LUKMI dice exactamente esto. Conviene que sea corto y termine en una pregunta.</p>
+      <label>Objetivo de la llamada <span class="ayuda">(opcional)</span><textarea id="cObjetivo" rows="2" maxlength="500" placeholder="Saber si le interesa anunciar y qué día se lo puede llamar"></textarea></label>
+      <label>Información que puede dar<textarea id="cInfo" rows="9" maxlength="6000" placeholder="Qué ofrece, precios, horarios, ubicación, preguntas frecuentes"></textarea></label>
+      <p class="ayuda" id="notaInfo"></p>
+      <div class="botones"><button class="fuerte" id="cGuardar">Guardar campaña</button><button type="button" class="plano" id="cBorrar">Borrar campaña</button><span id="cAviso" class="ayuda" role="status"></span></div>
+    </form>
+  </div>
+</section>
+
+<section id="s-ajustes" hidden>
+  <div class="titulo"><h1>Ajustes</h1></div>
+  <div class="iguales">
+    <form id="fh" class="hoja campos">
+      <h2>Horario de llamadas</h2>
+      <div class="fila2"><label>Desde<input id="desde" type="time" required></label><label>Hasta<input id="hasta" type="time" required></label></div>
+      <label>Pausa entre llamadas, en segundos<input id="pausa" type="number" min="0" max="3600" required></label>
+      <p class="ayuda">Hora de Bolivia. Fuera de este horario la lista espera y sigue sola cuando vuelve a abrir.</p>
+      <div class="botones"><button class="fuerte">Guardar horario</button><span id="avisoHoras" class="ayuda" role="status"></span></div>
+    </form>
+    <div class="hoja campos">
+      <h2>No llamar</h2>
+      <p class="ayuda">LUKMI agrega solo a quien pide que no lo llamen más. A estos números no se los marca nunca.</p>
+      <form id="fb" class="junto"><label>Número<input id="bloq" inputmode="tel" placeholder="7XXX XXXX"></label><button>Agregar</button></form>
+      <p id="avisoBloq" class="ayuda" role="status"></p>
+      <ul id="bloqueados" class="contactos"></ul>
+    </div>
+  </div>
+</section>
+</main>
+
+<dialog id="pregunta" aria-labelledby="pTitulo" aria-describedby="pTexto"><h2 id="pTitulo"></h2><p id="pTexto"></p><form method="dialog" class="botones"><button value="no">Cancelar</button><button value="si" class="fuerte" id="pSi"></button></form></dialog>
+
 <script>
-const $=id=>document.getElementById(id),contacts=[];
-function render(){
- $('count').textContent=contacts.length;$('empty').hidden=!!contacts.length;$('save').disabled=!contacts.length;$('list').replaceChildren();
- contacts.forEach(({tel,name,status,retried,rechazos,resultado,resumen},i)=>{
- const row=document.createElement('div');row.className='entry grid';
- row.innerHTML='<small></small><span><strong></strong></span><em>Pendiente</em><button>×</button>';
- row.querySelector("em").textContent=(retried||rechazos)&&status==="Pendiente"?"Reintento pendiente":status||"Pendiente";row.firstChild.textContent=i+1;row.querySelector('strong').textContent='+591 '+tel.slice(0,4)+' '+tel.slice(4);row.children[1].append(name);if(resultado){const r=document.createElement('span');r.className='res';r.textContent=resultado+(resumen?' · '+resumen:'');row.children[1].append(r)}
- row.lastChild.setAttribute('aria-label','Quitar '+tel);row.lastChild.onclick=()=>{contacts.splice(i,1);render();$('notice').textContent='Número quitado'};$('list').append(row)
- });refresh()}
-$('f').onsubmit=e=>{
- e.preventDefault();const lines=$('nums').value.split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean),name=$('name').value.trim();
- if(name&&lines.length>1){$('notice').textContent='Borrá el nombre para agregar varios números.';return}
- let n=0,d=0,bad=[];
- for(const x of lines){
- const m=x.replace(/[\s()-]/g,'').match(/^(?:\+?591)?([67]\d{7})$/);
- if(!m){bad.push(x);continue}
- const tel=m[1];if(contacts.some(c=>c.tel===tel)){d++;continue}
- contacts.push({tel,name});n++}
- $('notice').textContent='Agregados '+n+' · Repetidos '+d+(bad.length?' · Revisá los números que quedaron en el campo.':'');
- $('nums').value=bad.join('\n');if(!bad.length)$('name').value='';render()
-};
-$('save').onclick=()=>{
- const url=URL.createObjectURL(new Blob([contacts.map(c=>'+591'+c.tel+(c.name?'  '+c.name:'')).join('\n')],{type:'text/plain;charset=utf-8'}));
- const a=document.createElement('a');a.href=url;a.download='LUKMI-contactos.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)
-}
 const token=''
-const btn=$('dial'),note=$('hint'),tag=document.querySelector('.status')
-let mode='draft',running=false,waiting=false,timer
-function refresh(){
- btn.disabled=waiting||(!running&&(!contacts.length||mode==='blocked'||mode==='finished'||mode==='offline'))
- btn.textContent=running?'Pausar lista':mode==='paused'?'Continuar lista':token?'Iniciar llamadas →':'Simular llamadas →'
- document.querySelectorAll('form input,form textarea,form button,.entry button').forEach(el=>el.disabled=mode!=='draft'||waiting)
- $('new').hidden=!['finished','paused'].includes(mode)||running||waiting
-}
-function update(s){
- if(s.ajustes&&!ajustado){ajustado=true;for(const k of ['desde','hasta','pausa'])$(k).value=s.ajustes[k]}
- tag.textContent=s.locked?'Revisar conexión':s.online?'WhatsApp conectado':'Sin conexión'
- running=s.run
- if(s.items.length&&(!ignoreOld||s.run||s.busy)){
-  const names=new Map(contacts.map(c=>[c.tel,c.name]))
-  contacts.splice(0,contacts.length,...s.items.map(i=>({...i,name:names.get(i.tel)||''})))
-  mode=running?'calling':s.busy?'blocked':s.items.some(i=>i.status==='Pendiente')?'paused':'finished'
-  render()
- }
- if(s.locked)mode='blocked'
- refresh()
- if(!s.online&&!running||s.locked)btn.disabled=true
- note.textContent=s.locked?'Lista detenida. Revisá la línea antes de reiniciar.':running&&!s.online?'Sin conexión con WhatsApp. La lista sigue sola al reconectar.':running&&s.fuera&&!s.busy?'Fuera de horario. La lista sigue sola desde las '+s.ajustes.desde+'.':running?'La pausa deja terminar la llamada en curso.':s.busy?'Esperando el fin de la llamada.':mode==='finished'?'Lista terminada.':s.online?'Solo contactos que aceptaron recibir la llamada. Máximo 50.':'Esperando conexión con WhatsApp.'
-}
-async function api(path,data){
- if(waiting||path==='state'&&polling)return
- const id=++seq
- if(path==='state')polling=true;else{waiting=true;refresh()}
- try{
- const r=await fetch('/'+path,{method:'POST',headers:{'X-Panel':token},body:JSON.stringify(data??null)})
- if(!r.ok){
-    if(path!=='start')throw Error()
-    waiting=false;refresh()
-    const msg=await r.text()
-    $('notice').textContent=msg||'Recargá el panel para renovar la sesión.'
-    alert($('notice').textContent);return
-   }
- const s=await r.json();if(id!==seq)return
- if(path==='start'){ignoreOld=false;mode='calling'}
- waiting=false;update(s)
- }catch{if(id!==seq)return;waiting=false;refresh();btn.disabled=true;tag.textContent='Revisar panel';note.textContent='Verificá la conexión, el límite de 50 y que no figure el propio número.';if(path!=='state')alert(note.textContent)}finally{if(path==='state')polling=false}
-}
+const $=id=>document.getElementById(id)
+const MAX=50
+let borrador=[],estado=null,detalle={noLlamar:[],historial:[],campanas:[]},version=null,nueva=false,ocupado=false,seq=0
+let filtro='',dias=1,limite=60,editando=null,cargados=false,visto=0
+
+// ---- utilidades
+function el(tag,clase,texto){const e=document.createElement(tag);if(clase)e.className=clase;if(texto!==undefined)e.textContent=texto;return e}
 const ver=t=>'+591 '+t.slice(0,4)+' '+t.slice(4)
-async function pedir(path,data){
- const r=await fetch('/'+path,{method:'POST',headers:{'X-Panel':token},body:JSON.stringify(data??null)})
- if(!r.ok)throw Error(await r.text()||'Recargá el panel.')
- return r.json()
+const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
+const plural=(n,uno,varios)=>n+' '+(n===1?uno:varios)
+const zona={timeZone:'America/La_Paz'}
+const dia=f=>new Date(f).toLocaleDateString('en-CA',zona)
+const clases={'Interesado':'si','Llamar después':'luego','Pidió no ser llamado':'nunca','No llamar':'nunca','Revisar':'luego','En llamada':'ya','Marcando':'ya','Reconectando':'ya','Reintentando':'ya'}
+const etiqueta=t=>el('span','r '+(clases[t]||''),t)
+function guardarBorrador(){try{sessionStorage.setItem('lukmi',JSON.stringify(borrador))}catch{}}
+function pintar(caja,nodos){caja.replaceChildren(...nodos)}
+async function pedir(ruta,datos){
+  let r
+  try{r=await fetch('/'+ruta,{method:'POST',headers:{'X-Panel':token},body:JSON.stringify(datos??null)})}catch{throw Object.assign(Error('No hay conexión con el servidor.'),{red:true})}
+  if(r.ok)return r.json()
+  const texto=await r.text()
+  throw Object.assign(Error(texto||'El panel se reinició. Recargá la página.'),{vieja:!texto})
 }
-function fila(caja,titulo,texto,quitar){
- const d=document.createElement('div'),b=document.createElement('b');d.className='fila';b.textContent=titulo;d.append(b,texto)
- if(quitar){const x=document.createElement('button');x.textContent='Quitar';x.onclick=quitar;d.append(x)}
- caja.append(d)
+function preguntar(titulo,texto,si){
+  const d=$('pregunta');$('pTitulo').textContent=titulo;$('pTexto').textContent=texto;$('pSi').textContent=si;d.returnValue='no';d.showModal()
+  return new Promise(r=>d.addEventListener('close',()=>r(d.returnValue==='si'),{once:true}))
 }
-async function cargar(){
- try{
- detalle=await pedir('detalle');$('bloqueados').replaceChildren();$('historial').replaceChildren()
- for(const t of detalle.noLlamar)fila($('bloqueados'),ver(t),'',()=>{if(confirm('¿Permitir de nuevo llamadas a '+ver(t)+'?'))bloquear(t,true)})
- for(const h of detalle.historial.slice(0,200))fila($('historial'),ver(h.tel),' · '+new Date(h.fecha).toLocaleString('es-BO',{timeZone:'America/La_Paz'})+' · '+h.resultado+(h.segundos?' · '+h.segundos+' s':'')+(h.resumen?' · '+h.resumen:''))
- }catch{}
+function bajar(nombre,tipo,texto){const u=URL.createObjectURL(new Blob([texto],{type:tipo+';charset=utf-8'})),a=el('a');a.href=u;a.download=nombre;a.click();setTimeout(()=>URL.revokeObjectURL(u),3000)}
+
+// ---- secciones
+const secciones=['llamar','resultados','campanas','ajustes']
+function ir(){
+  const s=secciones.includes(location.hash.slice(1))?location.hash.slice(1):'llamar'
+  for(const x of secciones)$('s-'+x).hidden=x!==s
+  document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+s?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
+  if(s==='resultados'){visto=interesados();contarNuevos()}
+  scrollTo(0,0)
 }
-async function bloquear(tel,quitar=false){
- try{await pedir('no-llamar',{tel,quitar});$('bloq').value='';$('avisoBloq').textContent=quitar?'Número quitado.':'Número agregado.'}catch(e){$('avisoBloq').textContent=e.message}
- return cargar()
+addEventListener('hashchange',ir)
+
+// ---- lista
+// Una línea puede traer varios números, o un número con su nombre.
+function leerLineas(texto){
+  const ok=[],mal=[]
+  for(const linea of texto.split(/[\n;]+/).map(x=>x.trim()).filter(Boolean)){
+    const re=/(?<![\d+])(?:\+?591[\s-]*)?([67](?:[\s-]*\d){7})(?![\s-]*\d)/g,hay=[...linea.matchAll(re)]
+    const resto=linea.replace(re,' ').replace(/^[\s,:.\-–|()]+|[\s,:.\-–|()]+$/g,'').replace(/\s+/g,' ')
+    if(!hay.length||/\d{5}/.test(resto)||hay.length>1&&/[^\s,]/.test(resto)){mal.push(linea);continue}
+    for(const h of hay)ok.push({tel:h[1].replace(/\D/g,''),nombre:hay.length===1?resto.slice(0,60):''})
+  }
+  return {ok,mal}
 }
-$('bloquear').onclick=()=>{
- const m=$('bloq').value.replace(/[\s()-]/g,'').match(/^(?:\+?591)?([67]\d{7})$/)
- if(!m){$('avisoBloq').textContent='Número inválido.';return}
- return bloquear(m[1])
+function agregarTodos(lista){
+  let n=0,repetidos=0,bloqueados=0,sobran=0
+  for(const c of lista){
+    if(borrador.some(x=>x.tel===c.tel)){repetidos++;continue}
+    if(detalle.noLlamar.includes(c.tel)){bloqueados++;continue}
+    if(borrador.length>=MAX){sobran++;continue}
+    borrador.push({tel:c.tel,nombre:c.nombre||''});n++
+  }
+  guardarBorrador()
+  return [plural(n,'agregado','agregados'),repetidos&&plural(repetidos,'repetido','repetidos'),bloqueados&&bloqueados+' en «No llamar»',sobran&&sobran+' de más: el máximo es '+MAX].filter(Boolean).join(' · ')
 }
-$('guardar').onclick=async()=>{
- try{await pedir('ajustes',{desde:$('desde').value,hasta:$('hasta').value,pausa:Number($('pausa').value)});$('avisoHoras').textContent='Horario guardado.'}catch(e){$('avisoHoras').textContent=e.message}
+$('f').onsubmit=e=>{
+  e.preventDefault()
+  const {ok,mal}=leerLineas($('nums').value)
+  if(!ok.length&&!mal.length){$('notice').textContent='Escribí al menos un número.';return}
+  $('notice').textContent=agregarTodos(ok)+(mal.length?' · No reconocí '+plural(mal.length,'línea','líneas')+'. Quedó arriba para corregir.':'')
+  $('nums').value=mal.join('\n');dibujar()
+}
+const armando=()=>!estado?.items.length||nueva
+function fila(c,i,quitar){
+  const li=el('li'),d=el('div','dato'),linea=el('div'),activo=['Marcando','En llamada','Reconectando','Reintentando'].includes(c.status)
+  if(activo)li.className='ahora'
+  linea.append(el('b','',c.nombre||ver(c.tel)));if(c.nombre)linea.append(el('span','','  '+ver(c.tel)))
+  d.append(linea);if(c.resumen)d.append(el('p','',c.resumen))
+  li.append(el('span','n',i+1),d)
+  if(quitar){const x=el('button','quitar','×');x.type='button';x.setAttribute('aria-label','Quitar '+ver(c.tel));x.onclick=quitar;li.append(x)}
+  else{
+    const t=c.status==='Finalizada'?c.resultado||'Finalizada':c.status==='Pendiente'&&(c.retried||c.rechazos)?'Se reintenta':c.status
+    li.append(etiqueta(t))
+  }
+  return li
+}
+let firma=''
+function dibujar(){
+  const arma=armando(),lista=arma?borrador:estado.items
+  const f=JSON.stringify([arma,lista,estado?.run,estado?.busy,estado?.online,estado?.locked,estado?.fuera,ocupado])
+  if(f===firma)return
+  firma=f
+  const corre=!arma&&(estado.run||estado.busy),pendientes=arma?0:lista.filter(c=>c.status==='Pendiente').length
+  $('tituloLlamar').textContent=arma?'Nueva lista':corre?'Llamando':pendientes?'Lista en pausa':'Lista terminada'
+  $('f').hidden=!arma;$('armar').className=arma?'':'sola'
+  $('empty').hidden=!!lista.length;$('pie').hidden=!lista.length
+  $('cuenta').textContent=arma?(lista.length?lista.length+' de '+MAX:''):pendientes?'Faltan '+pendientes+' de '+lista.length:plural(lista.length,'contacto','contactos')
+  pintar($('list'),lista.map((c,i)=>fila(c,i,arma&&(()=>{borrador.splice(i,1);guardarBorrador();dibujar()}))))
+  $('dial').hidden=!arma
+  $('dial').disabled=ocupado||!estado?.online||estado.locked||estado.busy||!detalle.campanas.length
+  $('dial').textContent='Iniciar '+plural(lista.length,'llamada','llamadas')
+  $('cierre').hidden=arma||corre
+  if(!arma&&!corre){
+    const n={};for(const c of lista){const r=c.resultado||c.status;n[r]=(n[r]||0)+1}
+    pintar($('cierreTexto'),Object.entries(n).map(([k,v])=>{const e=etiqueta(k);e.prepend(v+' · ');return e}))
+  }
+}
+function vivo(){
+  const s=estado,caja=$('vivo')
+  if(!s?.items.length||nueva&&!s.run&&!s.busy){caja.hidden=true;return}
+  const total=s.items.length,quedan=s.items.filter(i=>i.status==='Pendiente').length,a=s.items.find(i=>['Marcando','En llamada','Reconectando','Reintentando'].includes(i.status))
+  if(!s.run&&!s.busy&&!quedan){caja.hidden=true;return}
+  caja.hidden=false
+  const nombre=c=>c.nombre?c.nombre+' · '+ver(c.tel):ver(c.tel),sig=s.items.find(i=>i.status==='Pendiente')
+  let t='',d='',reloj=''
+  if(a){t=(a.status==='En llamada'?'Hablando con ':a.status==='Marcando'?'Llamando a ':'Volviendo a intentar con ')+nombre(a);reloj=mmss(s.segundos);d='Llamada '+(total-quedan)+' de '+total+(s.run?'':' · Se pausa al terminar esta')}
+  else if(!s.run){t='Lista en pausa';d='Faltan '+quedan+' de '+total}
+  else if(!s.online){t='Esperando a WhatsApp';d='La lista sigue sola cuando vuelva la conexión.'}
+  else if(s.fuera){t='Fuera de horario';d='La lista sigue sola a las '+s.ajustes.desde+'. Faltan '+quedan+' de '+total}
+  else{t='Sigue '+(sig?nombre(sig):'la próxima');d=s.espera?'En '+s.espera+' s · Faltan '+quedan+' de '+total:'Preparando la llamada'}
+  caja.className=reloj?'':'quieto'
+  $('reloj').textContent=reloj
+  if($('quien').textContent!==t)$('quien').textContent=t
+  $('detalleVivo').textContent=d
+  $('avance').style.transform='scaleX('+(total-quedan-(a?1:0))/total+')'
+  $('pausar').textContent=s.run?'Pausar':'Continuar'
+  $('pausar').disabled=ocupado||!s.run&&(s.busy||!s.online||s.locked)
+}
+function avisar(texto,recargar,ambar){$('aviso').hidden=!texto;$('avisoTexto').textContent=texto||'';$('recargar').hidden=!recargar;$('aviso').className=ambar?'ambar':''}
+function recibir(s){
+  estado=s
+  if(s.run||s.busy)nueva=false
+  $('linea').className='linea '+(s.online&&!s.locked?'bien':'mal');$('linea').textContent=s.online?'WhatsApp conectado':'WhatsApp sin conexión'
+  avisar(s.locked?'Una llamada no se pudo cerrar bien. La lista queda detenida: revisá la línea en el servidor.':!s.online?'WhatsApp está desconectado. LUKMI intenta volver a conectarse solo.':'',false,true)
+  if(s.ajustes&&!cargados){cargados=true;for(const k of ['desde','hasta','pausa'])$(k).value=s.ajustes[k]}
+  if(s.version!==version)cargar(s.version)
+  dibujar();vivo()
+}
+let preguntando=false
+async function latir(){
+  if(preguntando||ocupado)return
+  preguntando=true
+  const id=seq
+  try{const s=await pedir('state');if(id===seq)recibir(s)}
+  catch(e){
+    if(id!==seq)return
+    $('linea').className='linea mal';$('linea').textContent='Sin servidor'
+    $('dial').disabled=$('pausar').disabled=true;firma=''
+    avisar(e.vieja?'LUKMI se reinició. Recargá la página para seguir.':'No hay conexión con el servidor. Revisá que el túnel esté abierto. Si había una lista en curso, puede seguir llamando.',e.vieja)
+  }finally{preguntando=false}
+}
+async function mandar(ruta,datos){
+  if(ocupado)return false
+  ocupado=true;seq++;dibujar();vivo()
+  try{const s=await pedir(ruta,datos);ocupado=false;recibir(s);return true}
+  catch(e){
+    ocupado=false;firma='';dibujar();vivo()
+    await preguntar('No se pudo hacer',e.message.replace(/la fila (\d+)/,'el número $1'),'Entendido');return false
+  }
+}
+$('dial').onclick=async()=>{
+  const c=detalle.campanas.find(x=>x.id===$('campana').value);if(!c)return
+  const fuera=estado?.fuera?'\n\nAhora estás fuera de horario: empieza a las '+estado.ajustes.desde+'.':''
+  if(!await preguntar('¿Iniciar '+plural(borrador.length,'llamada','llamadas')+'?','Campaña: '+c.nombre+' ('+c.empresa+')\nSon llamadas reales por WhatsApp. Confirmá que estos contactos aceptaron recibirlas.'+fuera,'Sí, aceptaron'))return
+  nueva=false
+  if(await mandar('start',{lista:borrador,campana:c.id})){borrador=[];guardarBorrador();$('notice').textContent='';firma='';dibujar()}
+  else{nueva=true;firma='';dibujar()}
+}
+$('pausar').onclick=async()=>{
+  if(estado.run)return mandar('pause')
+  const n=estado.items.filter(i=>i.status==='Pendiente').length
+  if(await preguntar('¿Continuar la lista?','Faltan '+plural(n,'llamada real','llamadas reales')+' por WhatsApp.','Continuar'))mandar('start',null)
+}
+async function otraLista(){
+  if(estado?.run||estado?.busy)return false
+  const n=armando()?0:estado.items.filter(i=>i.status==='Pendiente').length
+  if(n&&!await preguntar('¿Dejar la lista en pausa?','Todavía faltan '+plural(n,'número','números')+'. Al iniciar una lista nueva, esta se reemplaza.','Preparar otra'))return false
+  nueva=true;firma='';dibujar();vivo();return true
+}
+$('otra').onclick=async()=>{if(await otraLista())$('nums').focus()}
+$('verResultados').onclick=()=>{location.hash='resultados'}
+$('recargar').onclick=()=>location.reload()
+$('save').onclick=()=>bajar('LUKMI-contactos.txt','text/plain',(armando()?borrador:estado.items).map(c=>'+591'+c.tel+(c.nombre?' '+c.nombre:'')).join('\n'))
+
+// ---- resultados
+const orden=['Interesado','Llamar después','No interesado','No atendió','Buzón de voz','Pidió no ser llamado']
+const esHoy=h=>dia(h.fecha)===dia(Date.now())
+const interesados=()=>detalle.historial.filter(h=>h.resultado==='Interesado'&&esHoy(h)).length
+function contarNuevos(){if(!$('s-resultados').hidden)visto=interesados();const n=interesados()-visto;$('nuevos').hidden=n<=0;$('nuevos').textContent=n;$('nuevos').setAttribute('aria-label',n+' interesados nuevos')}
+const delPeriodo=()=>detalle.historial.filter(h=>!dias||(dias===1?esHoy(h):Date.now()-Date.parse(h.fecha)<dias*864e5))
+const elegidos=()=>delPeriodo().filter(h=>!filtro||h.resultado===filtro)
+// Un mismo número puede aparecer varias veces: vale su último resultado.
+function repetibles(){
+  const vistos=new Set(),salida=[]
+  for(const h of detalle.historial){if(vistos.has(h.tel))continue;vistos.add(h.tel);if(h.resultado===filtro&&!detalle.noLlamar.includes(h.tel))salida.push(h)}
+  const dentro=new Set(elegidos().map(h=>h.tel))
+  return salida.filter(h=>dentro.has(h.tel))
+}
+function resultados(){
+  document.querySelectorAll('#tramo button').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.d)===dias))
+  const todo=delPeriodo(),n={};for(const h of todo)n[h.resultado]=(n[h.resultado]||0)+1
+  if(filtro&&!n[filtro])filtro=''
+  const nombres=['',...new Set(['Interesado',...orden.filter(k=>n[k]),...Object.keys(n)])]
+  pintar($('filtros'),nombres.map(k=>{
+    const b=el('button',clases[k]||'');b.append(el('b','',k?n[k]||0:todo.length),k||'Todas');b.setAttribute('aria-pressed',filtro===k);b.disabled=!!k&&!n[k]
+    b.onclick=()=>{filtro=k;limite=60;resultados()};return b
+  }))
+  const lista=elegidos(),filas=[];let ultimo=''
+  for(const h of lista.slice(0,limite)){
+    const f=dia(h.fecha)
+    if(f!==ultimo){ultimo=f;const t=new Date(h.fecha).toLocaleDateString('es-BO',{...zona,weekday:'long',day:'numeric',month:'long'});filas.push(el('h2','dia',esHoy(h)?'Hoy':t[0].toUpperCase()+t.slice(1)))}
+    const r=el('div','res'),d=el('div','dato'),cab=el('div','cab'),hora=el('time','',new Date(h.fecha).toLocaleTimeString('es-BO',{...zona,hour:'2-digit',minute:'2-digit',hour12:false}))
+    cab.append(etiqueta(h.resultado),el('b','',h.nombre||ver(h.tel)),el('span','',[h.nombre&&ver(h.tel),h.segundos&&mmss(h.segundos),h.campana].filter(Boolean).join(' · ')))
+    d.append(cab);if(h.resumen)d.append(el('p','',h.resumen))
+    r.append(hora,d)
+    if(h.resultado==='Interesado'){const a=el('a','','Escribirle');a.href='https://wa.me/591'+h.tel;a.target='_blank';a.rel='noreferrer';a.setAttribute('aria-label','Escribirle por WhatsApp a '+(h.nombre||ver(h.tel)));r.append(a)}
+    filas.push(r)
+  }
+  if(!filas.length){const v=el('div','vacio');v.append(el('b','',dias===1?'Hoy todavía no hay llamadas':'No hay llamadas en este período'),'Cada llamada aparece acá al terminar.');filas.push(v)}
+  pintar($('historial'),filas)
+  $('mas').hidden=lista.length<=limite;$('csv').disabled=!lista.length
+  const puede=['No atendió','Llamar después'].includes(filtro)?repetibles():[]
+  $('repetir').hidden=!puede.length
+  $('repetirTexto').textContent=puede.length>MAX?'Se toman los '+MAX+' más recientes de '+puede.length+'.':'Podés volver a llamar a '+plural(puede.length,'contacto','contactos')+'.'
+}
+$('tramo').onclick=e=>{const d=e.target.dataset.d;if(d!==undefined){dias=Number(d);limite=60;resultados()}}
+$('mas').onclick=()=>{limite+=100;resultados()}
+$('repetirBoton').onclick=async()=>{
+  if(estado?.run||estado?.busy){await preguntar('Hay una lista en curso','Esperá a que termine o pausala para preparar otra.','Entendido');return}
+  const lista=repetibles().slice(0,MAX)
+  if(!await otraLista())return
+  $('notice').textContent=agregarTodos(lista);location.hash='llamar';firma='';dibujar()
 }
 $('csv').onclick=()=>{
- const c=v=>{v=String(v??'');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'}
- const filas=[['Fecha','Teléfono','Resultado','Resumen','Segundos'],...detalle.historial.map(h=>[h.fecha,'591'+h.tel,h.resultado,h.resumen,h.segundos])]
- const url=URL.createObjectURL(new Blob(['\ufeff'+filas.map(f=>f.map(c).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}))
- const a=document.createElement('a');a.href=url;a.download='LUKMI-resultados.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)
+  // Excel ejecuta celdas que empiezan con estos signos: el apóstrofo lo evita.
+  const c=v=>{v=String(v??'');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'}
+  const filas=[['Fecha','Hora','Teléfono','Nombre','Campaña','Resultado','Resumen','Segundos'],...elegidos().map(h=>[dia(h.fecha),new Date(h.fecha).toLocaleTimeString('es-BO',{...zona,hour12:false}),'591'+h.tel,h.nombre,h.campana,h.resultado,h.resumen,h.segundos])]
+  bajar('LUKMI-resultados.csv','text/csv','\ufeff'+filas.map(f=>f.map(c).join(',')).join('\r\n'))
 }
-function demo(){
- const c=contacts.find(i=>!i.status)
- if(!c){running=false;mode='finished';note.textContent='Simulación terminada.';refresh();return}
- c.status='Marcando';render()
- timer=setTimeout(()=>{c.status='En llamada';render()
- timer=setTimeout(()=>{c.status='Finalizada';render()
- if(running||!contacts.some(i=>!i.status))demo()
- else{mode='paused';refresh();note.textContent='Simulación en pausa.'}},2600)},1300)
+
+// ---- campañas
+const camposC={cNombre:'nombre',cEmpresa:'empresa',cSaludo:'saludo',cObjetivo:'objetivo',cInfo:'info'}
+const cambiada=()=>{const c=detalle.campanas.find(x=>x.id===editando);return Object.entries(camposC).some(([i,k])=>$(i).value.trim()!==(c?.[k]||''))}
+function abrirCampana(id){
+  editando=id;const c=detalle.campanas.find(x=>x.id===id)
+  for(const [i,k] of Object.entries(camposC))$(i).value=c?.[k]||''
+  $('cBorrar').hidden=!c||id==='base';$('cInfo').required=id!=='base';$('cAviso').textContent=''
+  $('notaInfo').textContent=id==='base'?'Esta campaña ya usa los datos de Paseo Aranjuez cargados en el servidor. Acá podés sumar más.':'LUKMI solo va a usar lo que escribas acá. Si algo no está, dice que no lo sabe.'
+  campanas()
 }
-$('new').onclick=()=>{if(!confirm('¿Preparar una lista nueva?'))return
- mode='draft';contacts.length=0;render();$('notice').textContent='';$('nums').focus()
- if(token){ignoreOld=true;seq++}
+function campanas(){
+  const b=detalle.campanas.map(c=>{const x=el('button','',c.nombre);x.append(el('span','',c.empresa));if(c.id===editando)x.setAttribute('aria-current','true');x.onclick=()=>cambiar(c.id);return x})
+  const n=el('button','plano','+ Nueva campaña');if(editando===null)n.setAttribute('aria-current','true');n.onclick=()=>cambiar(null).then(()=>$('cNombre').focus());b.push(n)
+  pintar($('listaCampanas'),b)
+  const antes=$('campana').value
+  pintar($('campana'),detalle.campanas.map(c=>{const o=el('option','',c.nombre===c.empresa?c.nombre:c.nombre+' · '+c.empresa);o.value=c.id;return o}))
+  if(detalle.campanas.some(c=>c.id===antes))$('campana').value=antes
 }
-let ajustado=false,detalle={noLlamar:[],historial:[]},ignoreOld=false,polling=false,seq=0
-btn.onclick=()=>{
- if(token){
- if(running)return api('pause')
- if(!confirm('Se harán llamadas reales por WhatsApp sobre publicidad en Paseo Aranjuez. ¿Confirmás que los contactos aceptaron recibirlas?'))return
- return api('start',mode==='paused'?null:contacts.map(c=>c.tel))
- }
- if(running){running=false;mode='blocked';note.textContent='Se pausará al finalizar esta llamada.';refresh();return}
- running=true;mode='calling';note.textContent='Simulación local · No se marca ningún número.';demo()
+async function cambiar(id){if(id!==editando&&cambiada()&&!await preguntar('¿Salir sin guardar?','Se pierden los cambios de esta campaña.','Salir sin guardar'))return;abrirCampana(id)}
+$('fc').onsubmit=async e=>{
+  e.preventDefault();$('cGuardar').disabled=true
+  const datos=Object.fromEntries(Object.entries(camposC).map(([i,k])=>[k,$(i).value]));if(editando)datos.id=editando
+  try{const r=await pedir('campana',datos);detalle.campanas=r.campanas;abrirCampana(r.id);$('cAviso').className='ayuda';$('cAviso').textContent='Guardada. Vale desde la próxima llamada.'}
+  catch(x){$('cAviso').className='mal';$('cAviso').textContent=x.message}
+  $('cGuardar').disabled=false
 }
+$('cBorrar').onclick=async()=>{
+  const c=detalle.campanas.find(x=>x.id===editando)
+  if(!await preguntar('¿Borrar «'+c.nombre+'»?','Los resultados de sus llamadas se conservan.','Borrar campaña'))return
+  try{const r=await pedir('campana',{borrar:c.id});detalle.campanas=r.campanas;abrirCampana('base')}catch(x){$('cAviso').className='mal';$('cAviso').textContent=x.message}
+}
+
+// ---- ajustes
+$('fh').onsubmit=async e=>{
+  e.preventDefault()
+  try{await pedir('ajustes',{desde:$('desde').value,hasta:$('hasta').value,pausa:Number($('pausa').value)});$('avisoHoras').className='ayuda';$('avisoHoras').textContent='Horario guardado.'}
+  catch(x){$('avisoHoras').className='mal';$('avisoHoras').textContent=x.message}
+}
+async function bloquear(tel,quitar=false){
+  try{await pedir('no-llamar',{tel,quitar});$('bloq').value='';$('avisoBloq').className='ayuda';$('avisoBloq').textContent=ver(tel)+(quitar?' se puede volver a llamar.':' agregado.');await cargar(version)}
+  catch(x){$('avisoBloq').className='mal';$('avisoBloq').textContent=x.message}
+}
+$('fb').onsubmit=e=>{
+  e.preventDefault();const {ok}=leerLineas($('bloq').value)
+  if(ok.length!==1){$('avisoBloq').className='mal';$('avisoBloq').textContent='Escribí un número boliviano de 8 dígitos.';return}
+  bloquear(ok[0].tel)
+}
+function bloqueados(){
+  pintar($('bloqueados'),[...detalle.noLlamar].reverse().map((t,i)=>{
+    const li=el('li'),d=el('div','dato'),q=el('button','plano','Quitar');d.append(el('b','',ver(t)));q.setAttribute('aria-label','Quitar '+ver(t))
+    q.onclick=async()=>{if(await preguntar('¿Volver a permitir llamadas?',ver(t)+' está en «No llamar». Quitalo solo si esa persona aceptó.','Permitir llamadas'))bloquear(t,true)}
+    li.append(el('span','n',i+1),d,q);return li
+  }))
+}
+let cargando=false
+async function cargar(v){
+  if(cargando)return
+  cargando=true
+  try{
+    const primera=version===null
+    detalle=await pedir('detalle');version=v;firma=''
+    if(primera){visto=interesados();abrirCampana(detalle.campanas[0].id)}
+    resultados();bloqueados();contarNuevos();dibujar()
+  }catch{}finally{cargando=false}
+}
+
+ir()
 if(token){
- document.querySelector('aside').textContent='LUKMI · Publicidad en Paseo Aranjuez. La lista queda guardada en el servidor. Si el servidor se reinicia, queda en pausa hasta que pulses Continuar lista. Los nombres solo quedan en esta pestaña. Al cerrar la pestaña la lista continúa. Para detener las siguientes llamadas, pulsá Pausar lista.'
- $('extra').hidden=false;cargar();setInterval(cargar,10000)
- api('state');setInterval(()=>api('state'),1200)
-}else{tag.textContent='Modo simulación';refresh()}
-</script></html>
+  try{borrador=JSON.parse(sessionStorage.getItem('lukmi'))||[]}catch{}
+  nueva=borrador.length>0
+  dibujar();latir();setInterval(latir,1000)
+}else{$('linea').textContent='Sin servidor';avisar('Abrí el panel desde el servidor de LUKMI. Este archivo solo no puede llamar.');dibujar();$('dial').disabled=true}
+</script>
+</body>
+</html>
