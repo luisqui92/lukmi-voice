@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {EventEmitter} from 'node:events'
-import {crearColgado,startWhatsApp} from '../src/whatsapp/client.mjs'
+import {crearColgado,crearRastro,startWhatsApp} from '../src/whatsapp/client.mjs'
 import {createCalls} from '../src/calls/controller.mjs'
 import {crearCola} from '../src/queue/cola.mjs'
 
@@ -68,4 +68,14 @@ test('Si no se pudo colgar, la línea sigue bloqueada',async()=>{
   await q.step(false,()=>{},()=>{})
   call.emit('error');await tick()
   assert.equal(q.state().locked,true)
+})
+
+test('El rastro del corte muestra tipos y tiempos, nunca números',()=>{
+  let t=1000;const r=crearRastro(()=>t)
+  r.sale({tag:'call',attrs:{to:'59170000001@s.whatsapp.net',id:'SECRETO'},content:[{tag:'offer'}]})
+  t=21000;r.datos();r.entra({tag:'ack',attrs:{class:'call',type:'offer',from:'59170000001@x',error:'500'}})
+  t=31000
+  assert.equal(r.texto(),'datos hace 10s, leídos hace 10s: 30s>call.offer 10s<ack.call.offer.error500')
+  for(let i=0;i<50;i++)r.entra(new Uint8Array(3))
+  assert.doesNotMatch(r.texto(),/7000|SECRETO/)
 })

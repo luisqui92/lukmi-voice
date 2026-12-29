@@ -54,6 +54,34 @@ export function crearColgado(log) {
   }
 }
 
+// Últimos avisos antes de una caída. Solo tipos y tiempos: sin números, claves ni contenido.
+export function crearRastro(now = Date.now) {
+  const lista = []
+  let datos = 0,
+    leidos = 0
+
+  function anotar(sentido, n) {
+    const a = n?.attrs ?? {},
+      dentro = Array.isArray(n?.content) ? n.content[0]?.tag : ''
+    lista.push([now(), sentido + [n?.tag, a.class, a.type, dentro, a.error && 'error' + a.error].filter(Boolean).join('.')])
+    if (lista.length > 30) lista.shift()
+  }
+  return {
+    sale: n => anotar('>', n),
+    entra(n) {
+      leidos = now()
+      anotar('<', n)
+    },
+    datos() {
+      datos = now()
+    },
+    texto() {
+      const hace = t => t ? Math.round((now() - t) / 1000) + 's' : 'nunca'
+      return 'datos hace ' + hace(datos) + ', leídos hace ' + hace(leidos) + ': ' + lista.map(([t, x]) => hace(t) + x).join(' ')
+    }
+  }
+}
+
 export function startWhatsApp({
   baileys,
   Voip,
@@ -85,6 +113,14 @@ export function startWhatsApp({
       syncFullHistory: false,
       markOnlineOnConnect: false
     });
+    const rastro = crearRastro();
+    const enviar = sock.sendNode;
+    sock.sendNode = node => {
+      rastro.sale(node);
+      return enviar(node)
+    };
+    sock.ws?.on?.('message', rastro.datos);
+    sock.ws?.on?.('frame', rastro.entra);
     const conexion = colgado.envolver(sock);
     sock.ev.on('creds.update', saveCreds);
     sock.ws?.on?.('CB:call', node => {
@@ -103,6 +139,7 @@ export function startWhatsApp({
         queue.offline(v);
         const error = u.lastDisconnect?.error;
         log('WA desconectado', code, String(error?.message ?? '').slice(0, 60), error?.data?.wsCode ?? '', String(error?.data?.wsReason ?? '').slice(0, 40), abierta ? 'tras ' + Math.round((Date.now() - abierta) / 1000) + ' s' : '');
+        log('DIAG corte', rastro.texto());
         calls.disconnected(v);
         if (sinRetorno.includes(code)) log('WA revisar sesión');
         else setTimeout(run, [408, 428, 503, 515].includes(code) ? 5000 : 30000);
