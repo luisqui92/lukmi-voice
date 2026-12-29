@@ -44,6 +44,7 @@ function fixture(t) {
 for(const source of ['global','directa','motor']){
   test('Entrada '+source+' sin duplicados y con limpieza',async t=>{
     const f=fixture(t),call=await f.dial()
+    f.reply()
     const pcm=new Float32Array(960).fill(0.5)
     f.manager.emit('call_inbound_audio',{callId:'otra'},pcm)
     assert.equal(f.inputs.length,1)
@@ -116,6 +117,21 @@ test('Si el contacto cuelga sin audio no se lo vuelve a llamar',async t=>{
   call.emit('ended')
   assert.equal(f.queue.state().run,false)
   assert.deepEqual(estados(f),['Sin audio','Pendiente'])
+})
+test('Un hola al atender no cancela el saludo',async t=>{
+  const f=fixture(t),call=await f.dial()
+  const hola=()=>f.calls.inbound(f.v,call.callId,new Float32Array(960).fill(0.5))
+  hola()
+  assert.equal(f.inputs.length,1)
+  f.reply()
+  hola()
+  assert.ok(f.inputs[1]?.audio)
+})
+test('Si el saludo no llega en 3 segundos, vuelve a escuchar',async t=>{
+  const f=fixture(t),call=await f.dial()
+  f.advance(3000)
+  f.calls.inbound(f.v,call.callId,new Float32Array(960).fill(0.5))
+  assert.ok(f.inputs[1]?.audio)
 })
 test('Si dejan de llegar paquetes cuelga y la lista sigue',async t=>{
   const f=fixture(t),call=await f.dial()

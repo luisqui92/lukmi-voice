@@ -89,6 +89,7 @@ export function createLive({
               if (!p.inlineData?.data) continue;
               const pcm = haciaWhatsApp(Buffer.from(p.inlineData.data, 'base64'));
               if (!pcm.length) continue;
+              c.saludo = 0;
               if (c.n + pcm.length > 16000 * 45) return finish(c, 'cola excesiva');
               if (!c.n) c.first = now();
               c.q.push(pcm);
@@ -114,6 +115,8 @@ export function createLive({
       });
       else {
         c.greeted = true;
+        c.saludo = now();
+        c.pre = [];
         if (c.outgoing) send(c, {
           text: 'Es una llamada saliente. Decí: Hola, soy la asistente virtual de LUKMI. Te llamo por la publicidad en Paseo Aranjuez. ¿Tenés un momento? Esperá. Si no le interesa, respetá su decisión y despedite.'
         });

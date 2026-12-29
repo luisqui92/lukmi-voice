@@ -1,6 +1,7 @@
 export const SIN_AUDIO = 'SIN AUDIO ENTRANTE'
 export const CORTADA = 'contacto cortó'
 const ESPERA_AUDIO = 8000
+const ESPERA_SALUDO = 3000
 
 export function reset(c) {
   c.q = [];
@@ -17,6 +18,9 @@ export function createStream({
   log,
   haciaGemini
 }) {
+  // Un «hola» al atender cancelaría el saludo: Gemini escucha recién cuando empieza a saludar.
+  const saludando = c => c.saludo && now() - c.saludo < ESPERA_SALUDO
+
   function tick(c) {
     if (getCurrent() !== c) return;
     const t = now();
@@ -44,7 +48,7 @@ export function createStream({
       });
     }
     if (c.offline && t - Math.max(c.offline, c.last) > 8000) return finish(c, 'WhatsApp sin audio');
-    if (c.live && c.voice && t - c.voice < 900 && t - c.last > 150 && t - c.filled >= 60) {
+    if (c.live && !saludando(c) && c.voice && t - c.voice < 900 && t - c.last > 150 && t - c.filled >= 60) {
       const ms = Math.min(180, Math.floor((t - c.filled) / 60) * 60);
       c.filled += ms;
       send(c, {
@@ -123,6 +127,7 @@ export function createStream({
       data: haciaGemini(pcm),
       mimeType: 'audio/pcm;rate=16000'
     };
+    if (saludando(c)) return;
     if (c.live) send(c, {
       audio: a
     });
