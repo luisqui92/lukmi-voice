@@ -84,6 +84,10 @@ export function startWhatsApp({
     });
     const conexion = colgado.envolver(sock);
     sock.ev.on('creds.update', saveCreds);
+    sock.ws?.on?.('CB:call', node => {
+      const n = node?.content?.[0];
+      if (['preaccept', 'accept', 'reject', 'terminate'].includes(n?.tag)) log('SEÑAL', n.tag, String(n.attrs?.['call-id']).slice(-4))
+    });
     let closed = false,
       v;
     sock.ev.on('connection.update', async u => {

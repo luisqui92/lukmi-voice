@@ -15,6 +15,20 @@ const archivos = {
   '/voip/call/WaCallMediaSession.js': [
     ["this.sctpRelay.on('relay_connected', () => {", `this.sctpRelay.on('relay_rechazado', () => process.emit('${EVENTO}', this.info.callId));
         this.sctpRelay.on('relay_connected', () => {`],
+    ["            this.info.applyTransition({ type: 'remote_accepted' });\n            this.delegate.emitState(this.info);\n        }\n        catch { }\n        const meId", "            console.log('DIAG aviso de atendida procesado');\n            this.info.applyTransition({ type: 'remote_accepted' });\n            this.delegate.emitState(this.info);\n        }\n        catch { }\n        const meId"],
+    // A veces llega la voz del contacto, pero no se procesa el aviso de que atendió.
+    ['const opusPayload = rtpPacket.payload;\n            this.audioRecvCount++;', `const opusPayload = rtpPacket.payload;
+            this.audioRecvCount++;
+            if (this.info.isInitiator && this.info.stateData.state === CallState.Ringing) {
+                this.primeraVoz ??= Date.now();
+                if (this.audioRecvCount >= 5 && Date.now() - this.primeraVoz >= 1000) {
+                    console.log('DIAG atendida detectada por voz');
+                    this.info.applyTransition({ type: 'remote_accepted' });
+                    this.info.applyTransition({ type: 'media_connected' });
+                    this.startMediaFlow();
+                    this.delegate.emitState(this.info);
+                }
+            }`],
     ['cleanup() {\n        this.audioEngine.setOnAudioFinished(null);', `cleanup() {
         console.log('DIAG RX', JSON.stringify({ relay: this.relayPacketCount, stun: this.stunResponseCount, audio: this.audioRecvCount, errores: this.srtpErrorCount, eco: this.selfEchoCount, enviado: this.audioSendCount }));
         this.audioEngine.setOnAudioFinished(null);`]
@@ -41,10 +55,10 @@ export function activarRelayExperimental(log, rechazada) {
       const nombre = ruta.split('/').pop()
       const source = modificar(ruta, readFileSync(new URL(url), 'utf8'))
       if (!source) {
-        log('RELAY experimental 4 NO aplicado, versión distinta', nombre)
+        log('RELAY experimental 5 NO aplicado, versión distinta', nombre)
         return next(url, ctx)
       }
-      log('RELAY experimental 4 activo', nombre)
+      log('RELAY experimental 5 activo', nombre)
       return {
         format: 'module',
         source,
