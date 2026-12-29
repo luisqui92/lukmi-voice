@@ -13,6 +13,11 @@ test('El relay experimental no toca una versión distinta',()=>{
   assert.equal(modificar(ruta,'otra versión'),null)
   assert.equal(modificar(ruta,original+original),null)
 })
+test('Un relay de otra región usa su propio token',()=>{
+  const ack='/voip/relay/relay-ack.js'
+  const src="const tokenId = rcNode.attrs?.id || '0';\nconst tokenId = rcNode.attrs?.token_id || '0';\n"
+  assert.match(modificar(ack,src),/token_id \|\| rcNode\.attrs\?\.xtoken_id/)
+})
 function fixture(alMarcar=()=>{},tels=['70000001','70000002']){
   let time=0,last,n=0,conectadas=0
   const q=crearCola({now:()=>time}),marcados=[]
