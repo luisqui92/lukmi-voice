@@ -1,0 +1,116 @@
+<!doctype html><html lang=es><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>LUKMI · Llamadas</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f6f1;color:#192d47;font:16px Arial,sans-serif}main,header{width:min(1120px,92%);margin:auto}header,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}header{height:84px;border-bottom:1px solid #cdd0cb}b.logo{letter-spacing:-2px;font-size:28px;font-weight:1000}i{color:#e34c21;font-style:normal}small,.status{font: bold 12px monospace;letter-spacing:1px;text-transform:uppercase}.status{color:#795331;background:#faebd5;padding:10px 14px;border-radius:20px}h1{font-size:clamp(36px,5vw,62px);letter-spacing:-.056em;margin:46px 0 32px}section{display:grid;grid-template-columns:340px 1fr;gap:40px}form{border-radius:16px;background:#172e4c;padding:26px;color:white;align-self:start}h2{letter-spacing:-.04em;font-size:24px;margin:0 0 16px}p{font-size:14px;line-height:1.5;color:#57677a}form p{color:#d4deea}input,textarea,button{font:inherit;color:inherit;border:0;border-radius:8px;padding:14px}input,textarea{background:#fff;color:#192d47;width:100%;margin:8px 0 18px}textarea{resize:vertical;font:18px/1.5 monospace}label{font-size:14px;font-weight:bold}button{cursor:pointer;font-weight:700;background:#e5e9ec}button:hover{filter:brightness(.95)}form button{width:100%;background:#ff7951;color:#17263f}button:disabled{cursor:not-allowed;background:#d9ddd9;color:#59646b}article{min-width:0;padding:12px 0}article h2{margin:0}.head{margin:24px 0 0;border-block:1px solid #cdd0cb;padding:14px 0;color:#586878}.grid{display:grid;grid-template-columns:36px 1fr 102px 42px;align-items:center;gap:6px}.entry{border-bottom:1px solid #dadbd6;padding:12px 0}.entry button{background:none;font-size:24px;padding:6px}.entry strong{display:block;font: bold 17px monospace;overflow-wrap:anywhere}.entry span{overflow-wrap:anywhere}.entry em{font:14px Arial;color:#526479}#empty{text-align:center;padding:42px 0;border-bottom:1px solid #cdd0cb}#empty svg{width:178px;display:block;margin:auto auto 18px}#empty p{margin:6px 0}footer{margin-top:24px;flex-wrap:wrap}#notice{font-size:14px;color:#ffe0ac;line-height:1.4;margin-top:12px}#count{background:#e6e6df;border-radius:20px;padding:7px 12px;font:bold 15px monospace}#list{max-height:385px;overflow:auto}aside{margin:34px 0;padding-top:18px;border-top:1px solid #cdd0cb;color:#596879;font-size:13px;line-height:1.6}
+@media(max-width:850px){section{grid-template-columns:285px 1fr;gap:22px}form{padding:20px}.grid{grid-template-columns:22px 1fr 76px 32px}.entry strong{font-size:14px}}@media(max-width:710px){section{display:block}article{margin-top:20px}header{height:66px}h1{margin:26px 0}.status{font-size:10px}textarea{height:80px}#empty{padding:22px 0}footer button{flex:1}}
+</style>
+<header><b class=logo>LUKMI<i>.</i></b><div class=status>● &nbsp;Telefonía sin conectar</div></header>
+<main><h1>Llamadas salientes<i>.</i></h1><section>
+<form id=f><h2>Agregar a la lista</h2>
+<label for=nums>Números de WhatsApp</label><textarea id=nums rows=4 required placeholder="7XXX XXXX&#10;6XXX XXXX"></textarea>
+<label for=name>Nombre <span style="font-weight:400">· opcional para un número</span></label><input id=name maxlength=60 placeholder="Nombre o empresa">
+<button>＋ Agregar números</button><div role=status id=notice></div>
+<p>Bolivia (+591) · Pegá un número por línea, con o sin código de país.</p></form>
+<article><div class=row><h2>Orden de llamadas</h2><span id=count>0</span></div>
+<div class="head grid"><small>Nº</small><small>Contacto</small><small>Estado</small></div>
+<div id=list></div><div id=empty>
+<svg viewBox="0 0 180 76" fill="none" stroke="#e4512a" stroke-linecap="round" stroke-width="4"><path d="M4 38h3m8-8v16m10-27v38m10-32v26m10-17v8m90-8v8m10-17v26m10-32v38m10-27v16m8-8h3"/><circle cx="90" cy="38" r="34" fill="#fbe5d8" stroke="none"/><path fill="#192d47" stroke="none" d="M70 25q1-6 9-7l7 12-6 6q5 10 14 13l6-6 12 7q-1 9-9 10Q76 56 70 25"/></svg>
+<b>Tu lista está vacía</b><p>Agregá el primer número para empezar.</p></div>
+<footer><button id=save disabled>Exportar lista</button><button id=new hidden>Nueva lista</button><button id=dial disabled>Iniciar llamadas →</button></footer>
+<p id=hint>Podés probar la secuencia sin llamar a nadie.</p>
+</article></section>
+<aside>Vista de prueba · Los números quedan en esta pestaña hasta que la cierres o recargues. Exportá la lista para conservarla. Esta vista no envía datos ni realiza llamadas.</aside></main>
+<script>
+const $=id=>document.getElementById(id),contacts=[];
+function render(){
+ $('count').textContent=contacts.length;$('empty').hidden=!!contacts.length;$('save').disabled=!contacts.length;$('list').replaceChildren();
+ contacts.forEach(({tel,name,status},i)=>{
+ const row=document.createElement('div');row.className='entry grid';
+ row.innerHTML='<small></small><span><strong></strong></span><em>Pendiente</em><button>×</button>';
+ row.querySelector("em").textContent=status||"Pendiente";row.firstChild.textContent=i+1;row.querySelector('strong').textContent='+591 '+tel.slice(0,4)+' '+tel.slice(4);row.children[1].append(name);
+ row.lastChild.setAttribute('aria-label','Quitar '+tel);row.lastChild.onclick=()=>{contacts.splice(i,1);render();$('notice').textContent='Número quitado'};$('list').append(row)
+ });refresh()}
+$('f').onsubmit=e=>{
+ e.preventDefault();const lines=$('nums').value.split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean),name=$('name').value.trim();
+ if(name&&lines.length>1){$('notice').textContent='Borrá el nombre para agregar varios números.';return}
+ let n=0,d=0,bad=[];
+ for(const x of lines){
+ const m=x.replace(/[\s()-]/g,'').match(/^(?:\+?591)?([67]\d{7})$/);
+ if(!m){bad.push(x);continue}
+ const tel=m[1];if(contacts.some(c=>c.tel===tel)){d++;continue}
+ contacts.push({tel,name});n++}
+ $('notice').textContent='Agregados '+n+' · Repetidos '+d+(bad.length?' · Revisá los números que quedaron en el campo.':'');
+ $('nums').value=bad.join('\n');if(!bad.length)$('name').value='';render()
+};
+$('save').onclick=()=>{
+ const url=URL.createObjectURL(new Blob([contacts.map(c=>'+591'+c.tel+(c.name?'  '+c.name:'')).join('\n')],{type:'text/plain;charset=utf-8'}));
+ const a=document.createElement('a');a.href=url;a.download='LUKMI-contactos.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)
+}
+const token=''
+const btn=$('dial'),note=$('hint'),tag=document.querySelector('.status')
+let mode='draft',running=false,waiting=false,timer
+function refresh(){
+ btn.disabled=waiting||(!running&&(!contacts.length||mode==='blocked'||mode==='finished'||mode==='offline'))
+ btn.textContent=running?'Pausar lista':mode==='paused'?'Continuar lista':token?'Iniciar llamadas →':'Simular llamadas →'
+ document.querySelectorAll('form input,form textarea,form button,.entry button').forEach(el=>el.disabled=mode!=='draft'||waiting)
+ $('new').hidden=!['finished','paused'].includes(mode)||running||waiting
+}
+function update(s){
+ tag.textContent=s.locked?'Revisar conexión':s.online?'WhatsApp conectado':'Sin conexión'
+ running=s.run
+ if(s.items.length&&(!ignoreOld||s.run||s.busy)){
+  const names=new Map(contacts.map(c=>[c.tel,c.name]))
+  contacts.splice(0,contacts.length,...s.items.map(i=>({...i,name:names.get(i.tel)||''})))
+  mode=running?'calling':s.busy?'blocked':s.items.some(i=>i.status==='Pendiente')?'paused':'finished'
+  render()
+ }
+ if(s.locked)mode='blocked'
+ refresh()
+ if(!s.online||s.locked)btn.disabled=true
+ note.textContent=s.locked?'Lista detenida. Revisá la línea antes de reiniciar.':running?'La pausa deja terminar la llamada en curso.':s.busy?'Esperando el fin de la llamada.':mode==='finished'?'Lista terminada.':s.online?'Solo contactos que aceptaron recibir la llamada. Máximo 50.':'Esperando conexión con WhatsApp.'
+}
+async function api(path,data){
+ if(waiting||path==='state'&&polling)return
+ const id=++seq
+ if(path==='state')polling=true;else{waiting=true;refresh()}
+ try{
+ const r=await fetch('/'+path,{method:'POST',headers:{'X-Panel':token},body:JSON.stringify(data??null)})
+ if(!r.ok){
+    if(path!=='start')throw Error()
+    waiting=false;refresh()
+    const msg=await r.text()
+    $('notice').textContent=msg||'Recargá el panel para renovar la sesión.'
+    alert($('notice').textContent);return
+   }
+ const s=await r.json();if(id!==seq)return
+ if(path==='start'){ignoreOld=false;mode='calling'}
+ waiting=false;update(s)
+ }catch{if(id!==seq)return;waiting=false;refresh();btn.disabled=true;tag.textContent='Revisar panel';note.textContent='Verificá la conexión, el límite de 50 y que no figure el propio número.';if(path!=='state')alert(note.textContent)}finally{if(path==='state')polling=false}
+}
+function demo(){
+ const c=contacts.find(i=>!i.status)
+ if(!c){running=false;mode='finished';note.textContent='Simulación terminada.';refresh();return}
+ c.status='Marcando';render()
+ timer=setTimeout(()=>{c.status='En llamada';render()
+ timer=setTimeout(()=>{c.status='Finalizada';render()
+ if(running||!contacts.some(i=>!i.status))demo()
+ else{mode='paused';refresh();note.textContent='Simulación en pausa.'}},2600)},1300)
+}
+$('new').onclick=()=>{if(!confirm('¿Preparar una lista nueva?'))return
+ mode='draft';contacts.length=0;render();$('notice').textContent='';$('nums').focus()
+ if(token){ignoreOld=true;seq++}
+}
+let ignoreOld=false,polling=false,seq=0
+btn.onclick=()=>{
+ if(token){
+ if(running)return api('pause')
+ if(!confirm('Se harán llamadas reales por WhatsApp sobre publicidad en Paseo Aranjuez. ¿Confirmás que los contactos aceptaron recibirlas?'))return
+ return api('start',mode==='paused'?null:contacts.map(c=>c.tel))
+ }
+ if(running){running=false;mode='blocked';note.textContent='Se pausará al finalizar esta llamada.';refresh();return}
+ running=true;mode='calling';note.textContent='Simulación local · No se marca ningún número.';demo()
+}
+if(token){
+ document.querySelector('aside').textContent='LUKMI · Publicidad en Paseo Aranjuez. La lista se mantiene en memoria mientras esté activo el proceso. Los nombres solo quedan en esta pestaña. Al cerrar la pestaña la lista continúa. Para detener las siguientes llamadas, pulsá Pausar lista.'
+ api('state');setInterval(()=>api('state'),1200)
+}else{tag.textContent='Modo simulación';refresh()}
+</script></html>
