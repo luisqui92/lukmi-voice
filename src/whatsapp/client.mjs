@@ -11,13 +11,55 @@ const logger = {
   fatal() {}
 };
 
+const esColgar = node => node?.tag === 'call' && node.content?.[0]?.tag === 'terminate'
+
+// Si la conexión se cayó durante la llamada, el aviso de colgar sale por la conexión nueva.
+export function crearColgado(log) {
+  let abierto = null,
+    pendientes = []
+  async function enviar(node) {
+    await abierto.enviar(node)
+    log('COLGADO enviado por la conexión nueva')
+  }
+  return {
+    envolver(sock) {
+      const original = sock.sendNode.bind(sock)
+      const conexion = {
+        enviar: original
+      }
+      sock.sendNode = async node => {
+        try {
+          return await original(node)
+        } catch (e) {
+          if (!esColgar(node)) throw e
+          if (abierto && abierto !== conexion) return enviar(node)
+          pendientes.push(node)
+        }
+      }
+      return {
+        async abrir() {
+          abierto = conexion
+          const lista = pendientes
+          pendientes = []
+          for (const node of lista) await enviar(node).catch(() => log('ERROR colgar'))
+        },
+        cerrar() {
+          if (abierto === conexion) abierto = null
+        }
+      }
+    }
+  }
+}
+
 export function startWhatsApp({
   baileys,
   Voip,
   calls,
   queue,
-  log
+  log,
+  atender = false
 }) {
+  const colgado = crearColgado(log)
   const {
     default: makeWASocket,
     fetchLatestBaileysVersion,
@@ -40,6 +82,7 @@ export function startWhatsApp({
       syncFullHistory: false,
       markOnlineOnConnect: false
     });
+    const conexion = colgado.envolver(sock);
     sock.ev.on('creds.update', saveCreds);
     let closed = false,
       v;
@@ -47,6 +90,7 @@ export function startWhatsApp({
       if (closed) return;
       if (u.connection === 'close') {
         closed = true;
+        conexion.cerrar();
         const code = u.lastDisconnect?.error?.output?.statusCode;
         queue.offline(v);
         log('WA desconectado', code);
@@ -56,6 +100,7 @@ export function startWhatsApp({
         return;
       }
       if (u.connection !== 'open' || v) return;
+      conexion.abrir();
       try {
         v = new Voip(sock, {
           ffprobePath: 'ffprobe',
@@ -64,7 +109,11 @@ export function startWhatsApp({
         });
         await v.listen();
         v.on('call_incoming', info => {
-          if (!closed) calls.incoming(v, info.callId)
+          if (closed) return;
+          if (atender) return calls.incoming(v, info.callId);
+          // Sin rechazarla, la entrante ocupa la línea y la siguiente llamada falla.
+          log('ENTRANTE rechazada, LUKMI solo hace llamadas');
+          Promise.resolve().then(() => v.rejectCall(info.callId)).catch(() => log('ERROR rechazar entrante'))
         });
         v.on('call_ended', info => {
           calls.ended(v, info?.callId);
@@ -75,7 +124,7 @@ export function startWhatsApp({
           const self = sock.user.id.split(/[:@]/)[0];
           if (/^591[67]\d{7}$/.test(self)) queue.online(v, self)
         }
-        if (!closed) log('WA conectado', calls.busy() ? 'llamada en curso' : 'ESPERANDO LLAMADAS');
+        if (!closed) log('WA conectado', calls.busy() ? 'llamada en curso' : atender ? 'ESPERANDO LLAMADAS' : 'LISTO PARA LLAMAR');
       } catch {
         log('ERROR al iniciar VoIP')
       }

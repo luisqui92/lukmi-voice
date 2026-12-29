@@ -75,6 +75,7 @@ export function crearCola({
     let call, answered = false,
       done = false,
       cancelada = false,
+      marcando = true,
       ring, limit
 
     function finish(failed = false) {
@@ -107,10 +108,15 @@ export function crearCola({
       active = null
     }
 
+    function liberar() {
+      locked = false
+    }
+
     function abort() {
       if (done) return
       finish(true)
-      Promise.resolve().then(() => call?.hangup()).catch(() => {})
+      // La línea queda bloqueada solo hasta confirmar que no hay una llamada abierta.
+      if (call || !marcando) Promise.resolve().then(() => call?.hangup()).then(liberar).catch(() => {})
     }
     ring = setTimeout(() => {
       if (!call) return abort()
@@ -118,9 +124,12 @@ export function crearCola({
       Promise.resolve().then(() => call.hangup()).catch(abort)
     }, 35000)
     try {
-      call = await v.call('591' + item.tel)
+      call = await v.call('591' + item.tel).finally(() => {
+        marcando = false
+      })
       if (done) {
         await call.hangup();
+        liberar()
         return
       }
       if (!call.callId || !call.on) throw Error()
@@ -148,6 +157,7 @@ export function crearCola({
       })
       if (rechazos.has(call.callId)) cancelar(call.callId)
     } catch {
+      if (done && !call) liberar()
       abort()
     }
   }

@@ -146,7 +146,7 @@ export function createCalls({
   }
 
   function disconnected(v) {
-    if (current?.v === v) current.offline = now()
+    if (current && current.v === v) current.offline = now()
   }
 
   function step() {

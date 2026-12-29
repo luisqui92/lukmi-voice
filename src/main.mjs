@@ -33,7 +33,8 @@ try {
     ...deps,
     queue,
     calls,
-    log
+    log,
+    atender: process.env.LUKMI_ATENDER === '1'
   })
   setInterval(() => calls.step(), 1500)
   log('Panel privado 127.0.0.1:8176')
