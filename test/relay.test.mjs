@@ -1,19 +1,20 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {modificarRelay} from '../src/whatsapp/relay-experimental.mjs'
+import {modificar} from '../src/whatsapp/relay-experimental.mjs'
 
+const ruta='/voip/relay/WaManualRelay.js'
 const original=`
-if (type === 0x0113 && errorInfo?.errorCode === 452) {}
-if (echoedSame || conn.allocateStage >= candidates.length - 1) {}
+if (this.advanceRoute(conn, 'allocate_rejected')) {}
+if (!conn.proven && conn.answered && !conn.refused && conn.allocateResponses === 0) {}
 this.logger.info('[RELAY] allocate accepted', {})
 `
-test('El relay experimental aplica los tres cambios',()=>{
-  const s=modificarRelay(original)
-  assert.doesNotMatch(s,/echoedSame/)
-  assert.match(s,/conn\.allocateStage > 0/)
+test('El relay experimental descarta el relay rechazado',()=>{
+  const s=modificar(ruta,original)
+  assert.match(s,/relay rechazado descartado/)
+  assert.match(s,/!rechazado && !conn\.proven/)
   assert.match(s,/logger\.warn\('\[RELAY\] allocate accepted'/)
 })
 test('El relay experimental no toca una versión distinta',()=>{
-  assert.equal(modificarRelay('otra versión'),null)
-  assert.equal(modificarRelay(original+original),null)
+  assert.equal(modificar(ruta,'otra versión'),null)
+  assert.equal(modificar(ruta,original+original),null)
 })
