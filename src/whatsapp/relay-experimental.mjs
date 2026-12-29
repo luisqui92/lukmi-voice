@@ -6,11 +6,26 @@ import {
 } from 'node:fs'
 
 export const EVENTO = 'lukmi:relay-rechazado'
+const REAPERTURAS = 7
 const archivos = {
   '/voip/relay/WaManualRelay.js': [
     // La voz del contacto entra por el relay con token 0. Si rechaza el registro, la llamada será muda.
-    ['this.rejectedModes.add(`${relayInfo.ip}|${conn.mode}`);', "this.rejectedModes.add(`${relayInfo.ip}|${conn.mode}`);\n    if (relayInfo.authTokenId === '0') this.emit('relay_rechazado');"],
-    ["this.logger.info('[RELAY] allocate accepted'", "this.logger.warn('[RELAY] allocate accepted'"]
+    // Se reconecta al mismo relay con otra conexión y, si nunca acepta, se avisa para volver a marcar.
+    ['this.rejectedModes.add(`${relayInfo.ip}|${conn.mode}`);', "this.rejectedModes.add(`${relayInfo.ip}|${conn.mode}`);\n" + `    if (relayInfo.authTokenId === '0' && !this.destroyed) {
+      conn.rechazos = (conn.rechazos ?? 0) + 1;
+      let local = 0;
+      try { local = conn.socket.address().port; } catch { }
+      console.log('DIAG relay 0 rechazado, conexion', conn.rechazos, 'puerto', local);
+      if (conn.rechazos <= ${REAPERTURAS}) {
+        this.applyRoute(conn, conn.routeIndex);
+        this.closePeerObjects(conn);
+        conn.state = ConnectionState.Closed;
+        void this.ensureConnection(relayInfo);
+        return;
+      }
+      this.emit('relay_rechazado');
+    }`],
+    ["this.logger.info('[RELAY] allocate accepted'", "if (conn.relayInfo.authTokenId === '0') console.log('DIAG relay 0 aceptado, conexion', (conn.rechazos ?? 0) + 1);\n    this.logger.warn('[RELAY] allocate accepted'"]
   ],
   '/voip/call/WaCallMediaSession.js': [
     ["this.sctpRelay.on('relay_connected', () => {", `this.sctpRelay.on('relay_rechazado', () => process.emit('${EVENTO}', this.info.callId));
@@ -55,10 +70,10 @@ export function activarRelayExperimental(log, rechazada) {
       const nombre = ruta.split('/').pop()
       const source = modificar(ruta, readFileSync(new URL(url), 'utf8'))
       if (!source) {
-        log('RELAY experimental 5 NO aplicado, versión distinta', nombre)
+        log('RELAY experimental 6 NO aplicado, versión distinta', nombre)
         return next(url, ctx)
       }
-      log('RELAY experimental 5 activo', nombre)
+      log('RELAY experimental 6 activo', nombre)
       return {
         format: 'module',
         source,

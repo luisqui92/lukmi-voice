@@ -1,6 +1,7 @@
 export function crearCola({
   retryDelay = 5000,
   maxRechazos = 3,
+  maxSeguidos = 3,
   now = Date.now
 } = {}) {
   let items = [],
@@ -9,7 +10,8 @@ export function crearCola({
     line = null,
     active = null,
     notBefore = 0,
-    cancelar = null
+    cancelar = null,
+    seguidos = 0
   const rechazos = new Set()
 
   function pause() {
@@ -92,8 +94,12 @@ export function crearCola({
           item.status = 'Pendiente'
           notBefore = now() + retryDelay
         } else {
+          // Un número que no conecta no detiene la lista, salvo que fallen varios seguidos.
           item.status = 'Sin audio'
-          pause()
+          if (++seguidos >= maxSeguidos) {
+            seguidos = 0
+            pause()
+          }
         }
       } else if (!failed && item.status === 'Reintentando') {
         item.status = 'Pendiente'
@@ -147,6 +153,7 @@ export function crearCola({
       call.on('connected', () => {
         if (done || answered || cancelada) return
         answered = true;
+        seguidos = 0
         clearTimeout(ring);
         clearTimeout(limit)
         item.status = 'En llamada';
