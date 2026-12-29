@@ -48,7 +48,7 @@ test('No marca bloqueados ni fuera de horario, y respeta la pausa',async()=>{
   q.start(['70000001','70000002','70000003'])
   await paso();assert.equal(q.state().items[0].status,'Pendiente');assert.equal(q.state().fuera,true)
   hora='08:00';await paso();assert.equal(q.state().items[0].status,'No llamar');assert.equal(numeros.length,0)
-  await paso();call.emit('ended');assert.deepEqual(perdidas,[['70000002','Sin conexión']])
+  await paso();call.emit('ended');assert.deepEqual(perdidas,[['70000002','No atendió']])
   t=29000;await paso();assert.equal(numeros.length,1)
   t=30000;hora='20:00';await paso();assert.equal(numeros.length,1)
   hora='19:59';await paso();assert.deepEqual(numeros,['59170000002','59170000003'])
@@ -70,4 +70,17 @@ test('La transcripción de la llamada llega al resultado y sobrevive a un reinic
   assert.equal(fin[0],item);assert.deepEqual(fin[1],[{quien:'LUKMI',texto:'Hola'},{quien:'Contacto',texto:'no me interesa'}])
   const f=crearArchivo(join(d,'l.json'),nada);f.guardar([{tel:'70000001',status:'Finalizada',resultado:'Interesado',resumen:'ok',segundos:5}])
   assert.equal(f.leer()[0].resultado,'Interesado')
+})
+
+test('Suena 55 segundos y anota si cortó LUKMI o terminó antes',async t=>{
+  t.mock.timers.enable({apis:['setTimeout','Date']})
+  const q=crearCola(),notas=[];let call
+  q.usar(crearRegistro(dir(),nada,a('10:00')),nada,(...x)=>notas.push(x.join(' ').trim()))
+  q.online({async call(n,o){assert.equal(o.durationMs,0);return call=Object.assign(new EventEmitter(),{callId:n,async hangup(){call.emit('ended')}})}},'59170000000')
+  q.start(['70000001','70000002'])
+  await q.step(false,nada,nada);t.mock.timers.tick(54000);assert.equal(notas.length,0)
+  t.mock.timers.tick(1000);await new Promise(r=>setImmediate(r))
+  t.mock.timers.tick(20000);await q.step(false,nada,nada);t.mock.timers.tick(9000);call.emit('ended')
+  assert.deepEqual(notas,['MARCADA No atendió tras 55 s cortó LUKMI','MARCADA No atendió tras 9 s'])
+  assert.deepEqual(q.state().items.map(i=>i.status),['No atendió','No atendió'])
 })

@@ -8,7 +8,7 @@ import {
   dirname
 } from 'node:path'
 
-const terminados = ['Pendiente', 'Finalizada', 'Sin conexión', 'Sin audio', 'Revisar', 'No llamar']
+const terminados = ['Pendiente', 'Finalizada', 'Sin conexión', 'No atendió', 'Sin audio', 'Revisar', 'No llamar']
 const texto = v => typeof v === 'string' && v.length <= 300
 
 // Guarda la lista fuera del repositorio. Contiene teléfonos: solo la lee el usuario del servidor.

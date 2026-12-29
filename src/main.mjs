@@ -49,7 +49,7 @@ try {
     queue,
     log
   })
-  queue.usar(registro, resultados.sinConversacion)
+  queue.usar(registro, resultados.sinConversacion, log)
   const calls = createCalls({
     ...deps,
     queue,

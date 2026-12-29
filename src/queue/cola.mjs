@@ -1,3 +1,6 @@
+// Desde que se marca: unos segundos para conectar y el resto sonando.
+const TIMBRE = 55000
+
 export function crearCola({
   retryDelay = 5000,
   maxRechazos = 3,
@@ -14,7 +17,8 @@ export function crearCola({
     seguidos = 0,
     guardar = () => {},
     registro = null,
-    sinConversacion = () => {}
+    sinConversacion = () => {},
+    log = () => {}
   const rechazos = new Set()
 
   function pause() {
@@ -28,8 +32,9 @@ export function crearCola({
     guardar()
   }
 
-  function usar(r, avisar = () => {}) {
+  function usar(r, avisar = () => {}, anotar = () => {}) {
     registro = r
+    log = anotar
     sinConversacion = avisar
   }
 
@@ -95,6 +100,7 @@ export function crearCola({
     const {
       v
     } = line
+    const inicio = now()
     active = item;
     item.status = 'Marcando'
     guardar()
@@ -102,6 +108,7 @@ export function crearCola({
       done = false,
       cancelada = false,
       marcando = true,
+      cortada = false,
       ring, limit
 
     function finish(failed = false) {
@@ -129,7 +136,7 @@ export function crearCola({
         item.status = 'Pendiente'
         item.retried = true
         notBefore = now() + retryDelay
-      } else item.status = item.status === 'Sin audio' ? 'Sin audio' : failed ? 'Revisar' : answered ? 'Finalizada' : 'Sin conexión'
+      } else item.status = item.status === 'Sin audio' ? 'Sin audio' : failed ? 'Revisar' : answered ? 'Finalizada' : 'No atendió'
       if (failed) {
         pause();
         locked = true
@@ -140,6 +147,7 @@ export function crearCola({
         if (!answered || item.status === 'Sin audio') sinConversacion(item, item.status)
       }
       active = null
+      if (!answered) log('MARCADA', item.status, 'tras', Math.round((now() - inicio) / 1000), 's', cortada ? 'cortó LUKMI' : '')
       guardar()
     }
 
@@ -154,12 +162,16 @@ export function crearCola({
       if (call || !marcando) Promise.resolve().then(() => call?.hangup()).then(liberar).catch(() => {})
     }
     ring = setTimeout(() => {
+      cortada = true
       if (!call) return abort()
       limit = setTimeout(abort, 6000)
       Promise.resolve().then(() => call.hangup()).catch(abort)
-    }, 35000)
+    }, TIMBRE)
     try {
-      call = await v.call('591' + item.tel).finally(() => {
+      // Sin durationMs: 0 la librería cuelga a los 2 minutos de marcar. LUKMI ya limita y se despide.
+      call = await v.call('591' + item.tel, {
+        durationMs: 0
+      }).finally(() => {
         marcando = false
       })
       if (done) {
