@@ -76,11 +76,18 @@ test('Suena 55 segundos y anota si cortó LUKMI o terminó antes',async t=>{
   t.mock.timers.enable({apis:['setTimeout','Date']})
   const q=crearCola(),notas=[];let call
   q.usar(crearRegistro(dir(),nada,a('10:00')),nada,(...x)=>notas.push(x.join(' ').trim()))
-  q.online({async call(n,o){assert.equal(o.durationMs,0);return call=Object.assign(new EventEmitter(),{callId:n,async hangup(){call.emit('ended')}})}},'59170000000')
+  q.online({async call(n,...resto){assert.equal(resto.length,0);return call=Object.assign(new EventEmitter(),{callId:n,async hangup(){call.emit('ended')}})}},'59170000000')
   q.start(['70000001','70000002'])
   await q.step(false,nada,nada);t.mock.timers.tick(54000);assert.equal(notas.length,0)
   t.mock.timers.tick(1000);await new Promise(r=>setImmediate(r))
   t.mock.timers.tick(20000);await q.step(false,nada,nada);t.mock.timers.tick(9000);call.emit('ended')
   assert.deepEqual(notas,['MARCADA No atendió tras 55 s cortó LUKMI','MARCADA No atendió tras 9 s'])
   assert.deepEqual(q.state().items.map(i=>i.status),['No atendió','No atendió'])
+})
+
+test('Si la librería rechaza la llamada, el motivo queda anotado sin el número',async()=>{
+  const q=crearCola(),notas=[];q.usar(crearRegistro(dir(),nada,a('10:00')),nada,(...x)=>notas.push(x.join(' ')))
+  q.online({async call(){throw Error('falla con 59170000001')}},'59170000000')
+  q.start(['70000001']);await q.step(false,nada,nada)
+  assert.equal(notas[0],'ERROR llamada falla con #');assert.equal(q.state().items[0].status,'Revisar')
 })

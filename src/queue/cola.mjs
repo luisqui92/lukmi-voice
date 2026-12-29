@@ -177,8 +177,10 @@ export function crearCola({
       locked = false
     }
 
-    function abort() {
+    function abort(e) {
       if (done) return
+      // El motivo queda en el registro, sin números de teléfono.
+      if (e?.message) log('ERROR llamada', e.message.replace(/\d{6,}/g, '#').slice(0, 120))
       finish(true)
       // La línea queda bloqueada solo hasta confirmar que no hay una llamada abierta.
       if (call || !marcando) Promise.resolve().then(() => call?.hangup()).then(liberar).catch(() => {})
@@ -190,10 +192,8 @@ export function crearCola({
       Promise.resolve().then(() => call.hangup()).catch(abort)
     }, TIMBRE)
     try {
-      // Sin durationMs: 0 la librería cuelga a los 2 minutos de marcar. LUKMI ya limita y se despide.
-      call = await v.call('591' + item.tel, {
-        durationMs: 0
-      }).finally(() => {
+      // Solo el número: el segundo argumento de la librería es un archivo de audio o video.
+      call = await v.call('591' + item.tel).finally(() => {
         marcando = false
       })
       if (done) {
@@ -228,9 +228,9 @@ export function crearCola({
         }).catch(abort)
       })
       if (rechazos.has(call.callId)) cancelar(call.callId)
-    } catch {
+    } catch (e) {
       if (done && !call) liberar()
-      abort()
+      abort(e)
     }
   }
 
