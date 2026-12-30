@@ -42,6 +42,10 @@ Al terminar cada llamada, Gemini la clasifica y la resume en una frase. No se gu
 
 En el panel, cada campaña tiene empresa, saludo, objetivo e información, y se elige al armar la lista. Se guardan en `~/.lukmi-voice/campanas.json`. La campaña principal usa además la base SQLite. Si una campaña se borra o no se puede leer, sus números quedan en «Revisar» y no se los llama.
 
+## Memoria y ventas
+
+Después de cada conversación se guarda una sola nota corta por número y por campaña en `~/.lukmi-voice/memoria.json`. Nunca se usa en otra campaña, vence a los 90 días y se borra desde el panel. Si la campaña tiene una oferta cargada, LUKMI intenta cerrar la venta con ese precio y la marca como «Aceptó, falta pago». El cobro no es automático.
+
 ## Grabaciones
 
 Se activan en Ajustes y vienen apagadas. El servidor mezcla las dos voces solo en memoria (máximo 40 MB y 2 horas) y el panel las retira al terminar cada llamada, las comprime en Opus y las guarda en el navegador de ese dispositivo. No se escribe audio en el disco del servidor. Si se borran los datos del navegador, se pierden.

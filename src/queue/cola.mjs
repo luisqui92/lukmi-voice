@@ -66,10 +66,10 @@ export function crearCola({
     }
   }
 
-  // Acepta una lista de números, o { lista: [{ tel, nombre }], campana }.
+  // Acepta una lista de números, o { lista: [{ tel, nombre, negocio }], campana }.
   function start(datos) {
     const lista = Array.isArray(datos) || !datos ? datos : datos.lista?.map(i => i?.tel)
-    const nombres = new Map(Array.isArray(datos) || !datos ? [] : datos.lista?.map(i => [i?.tel, i?.nombre]))
+    const nombres = new Map(Array.isArray(datos) || !datos ? [] : datos.lista?.map(i => [i?.tel, i]))
     const campana = datos?.campana
     if (campana !== undefined && !registro?.campana(campana)) throw Error('Elegí una campaña')
     if (datos && !lista) throw Error('Lista inválida')
@@ -90,12 +90,18 @@ export function crearCola({
       if (!Array.isArray(tels) || !tels.length || tels.length > 50 || new Set(tels).size !== tels.length) throw Error()
       items = tels.map(tel => {
         if (typeof tel !== 'string' || !/^[67]\d{7}$/.test(tel) || '591' + tel === line.self) throw Error()
-        const nombre = nombres.get(tel)
+        const {
+          nombre,
+          negocio
+        } = nombres.get(tel) ?? {}
         return {
           tel,
           status: 'Pendiente',
           ...(typeof nombre === 'string' && nombre.trim() && {
             nombre: nombre.trim().slice(0, 60)
+          }),
+          ...(typeof negocio === 'string' && negocio.trim() && {
+            negocio: negocio.trim().slice(0, 60)
           }),
           ...(campana && {
             campana

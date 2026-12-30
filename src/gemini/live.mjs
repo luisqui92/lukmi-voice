@@ -2,9 +2,12 @@ import {
   reset
 } from '../audio/stream.mjs'
 import {
-  BASE,
   instrucciones
 } from './prompt.mjs'
+import {
+  apertura,
+  sobreContacto
+} from './apertura.mjs'
 export function createLive({
   ai,
   context,
@@ -67,7 +70,7 @@ export function createLive({
           },
           inputAudioTranscription: {},
           outputAudioTranscription: {},
-          systemInstruction: instrucciones(c.campana, context)
+          systemInstruction: instrucciones(c.campana, context) + sobreContacto(c.contacto)
         },
         callbacks: {
           onopen: () => {
@@ -134,7 +137,7 @@ export function createLive({
         c.saludo = now();
         c.pre = [];
         if (c.outgoing) send(c, {
-          text: `Es una llamada saliente. Decí: ${(c.campana ?? BASE).saludo} Esperá. Si no le interesa, respetá su decisión y despedite.`
+          text: apertura(c.campana, c.contacto)
         });
         else send(c, {
           text: 'Decí exactamente esto y escuchá: ¡Hola! Soy la asistente virtual de LUKMI. ¿Cómo estás?'

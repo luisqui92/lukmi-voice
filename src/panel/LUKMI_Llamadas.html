@@ -1480,6 +1480,8 @@
     }
 
     /* Panel real */
+    #listModeSingle .quick-add-row { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; }
+    @media (max-width: 720px) { #listModeSingle .quick-add-row { grid-template-columns: minmax(0, 1fr); } }
     .brand-mark { background-color: #000; border-color: #000; }
     .brand-mark svg { color: #000; }
     [hidden] { display: none !important; }
@@ -1704,7 +1706,11 @@
                   </div>
                   <div class="quick-field">
                     <label for="quickName" class="quick-label">Nombre (opcional)</label>
-                    <input id="quickName" type="text" class="field-input" placeholder="Ej. Clínica Norte" autocomplete="off">
+                    <input id="quickName" type="text" class="field-input" placeholder="Ej. Carlos" autocomplete="off">
+                  </div>
+                  <div class="quick-field">
+                    <label for="quickBiz" class="quick-label">Negocio (opcional)</label>
+                    <input id="quickBiz" type="text" class="field-input" placeholder="Ej. Clínica Norte" autocomplete="off">
                   </div>
                   <button id="quickAddBtn" type="button" class="btn btn-secondary" style="padding:0 16px;">Agregar</button>
                 </div>
@@ -1712,7 +1718,7 @@
 
               <!-- Modo 2: Pegar varios -->
               <div id="listModeBulk" hidden>
-                <textarea id="bulkInput" aria-label="Contactos, uno por línea" rows="5" class="field-input mono" placeholder="Pega desde Excel, Sheets o WhatsApp (una línea por contacto):&#10;7000 0154, Clínica Norte&#10;7000 0155 Café Central&#10;7000 0156"></textarea>
+                <textarea id="bulkInput" aria-label="Contactos, uno por línea" rows="5" class="field-input mono" placeholder="Pega desde Excel, Sheets o WhatsApp (una línea por contacto):&#10;7000 0154, Carlos, Clínica Norte&#10;7000 0155, Café Central&#10;7000 0156"></textarea>
                 <p id="bulkNote" class="field-hint" style="margin:8px 0 0" hidden>No reconocí estas líneas. Corrígelas y vuelve a agregarlas.</p>
                 <div class="bulk-actions">
                   <div>
@@ -1787,6 +1793,19 @@
               <label for="campInfo" class="field-label">Información que puede dar</label>
               <textarea id="campInfo" rows="9" maxlength="6000" class="field-input"></textarea>
               <span id="campInfoHint" class="field-hint"></span>
+            </div>
+
+            <hr class="divider">
+
+            <div class="field-group">
+              <label for="campOffer" class="field-label">Oferta para cerrar la venta (opcional)</label>
+              <textarea id="campOffer" rows="4" maxlength="800" class="field-input" placeholder="Qué se vende, qué incluye y el precio exacto en bolivianos."></textarea>
+              <span class="field-hint">Si la completas, LUKMI intenta cerrar con este precio y no ofrece descuentos. Si la dejas vacía, solo informa.</span>
+            </div>
+
+            <div class="field-group">
+              <label for="campObj" class="field-label">Respuestas cuando duda (opcional)</label>
+              <textarea id="campObj" rows="5" maxlength="2000" class="field-input" placeholder="Está caro: …&#10;Lo voy a pensar: …&#10;Ya tengo proveedor: …"></textarea>
             </div>
 
             <div class="form-foot">
@@ -1896,7 +1915,7 @@ const zona={timeZone:'America/La_Paz'}
 const dia=f=>new Date(f).toLocaleDateString('en-CA',zona)
 const hora=f=>new Date(f).toLocaleTimeString('es-BO',{...zona,hour:'2-digit',minute:'2-digit',hour12:false})
 const poner=(s,t)=>{const e=$(s);if(e.textContent!==t)e.textContent=t}
-const tono={'Interesado':'si','Llamar después':'lu','Revisar':'lu','Pidió no ser llamado':'mal','No llamar':'mal'}
+const tono={'Aceptó, falta pago':'si','Interesado':'si','Llamar después':'lu','Revisar':'lu','Pidió no ser llamado':'mal','No llamar':'mal'}
 function toast(t){
   const e=document.createElement('div');e.className='toast';e.textContent=t;$('#toastWrap').replaceChildren(e)
   requestAnimationFrame(()=>e.classList.add('show'))
@@ -2011,8 +2030,8 @@ $('#pauseBtn').onclick=async()=>{
 }
 
 /* ---------- historial ---------- */
-const orden=['Interesado','Llamar después','No atendió','No interesado','Buzón de voz','Pidió no ser llamado']
-const etiquetas={'Interesado':'Interesados'}
+const orden=['Interesado','Llamar después','No atendió','Aceptó, falta pago','No interesado','Buzón de voz','Pidió no ser llamado']
+const etiquetas={'Interesado':'Interesados','Aceptó, falta pago':'Aceptaron'}
 const esHoy=h=>dia(h.fecha)===dia(Date.now())
 const delPeriodo=()=>detalle.historial.filter(h=>!dias||(dias===1?esHoy(h):Date.now()-Date.parse(h.fecha)<dias*864e5))
 const elegidos=()=>delPeriodo().filter(h=>!filtro||h.resultado===filtro)
@@ -2024,10 +2043,10 @@ function repetibles(){
 }
 function cajon(h){
   const no=detalle.noLlamar.includes(h.tel)||tono[h.resultado]==='mal'
-  const mas=[h.campana&&'Campaña '+h.campana,h.segundos&&'duró '+mmss(h.segundos)].filter(Boolean).join(' · ')
+  const mas=[h.negocio,h.campana&&'Campaña '+h.campana,h.segundos&&'duró '+mmss(h.segundos)].filter(Boolean).join(' · ')
   return '<div class="call-drawer"><p class="call-note">'+esc(h.resumen||(h.resultado==='No atendió'?'Sonó y nadie atendió.':h.resultado==='Revisar'?'La llamada falló. El motivo queda en el registro del servidor.':'Sin resumen.'))+'</p>'
-    +(mas?'<p class="field-hint call-extra">'+esc(mas)+'</p>':'')+reproductor(h)
-    +(no?'<p class="field-hint">Este contacto está en «No llamar».</p><div class="drawer-actions">':'<div class="drawer-actions"><a class="btn btn-primary" href="https://wa.me/591'+esc(h.tel)+'" target="_blank" rel="noreferrer">Escribir por WhatsApp</a><button type="button" class="btn btn-secondary" data-recall="'+esc(h.id)+'">Volver a llamar</button>')+botonesAudio(h)+'</div></div>'
+    +(mas?'<p class="field-hint call-extra">'+esc(mas)+'</p>':'')+(h.memoria?'<p class="field-hint call-extra"><strong>LUKMI recuerda:</strong> '+esc(h.memoria)+'</p>':'')+reproductor(h)
+    +(no?'<p class="field-hint">Este contacto está en «No llamar».</p><div class="drawer-actions">':'<div class="drawer-actions"><a class="btn btn-primary" href="https://wa.me/591'+esc(h.tel)+'" target="_blank" rel="noreferrer">Escribir por WhatsApp</a><button type="button" class="btn btn-secondary" data-recall="'+esc(h.id)+'">Volver a llamar</button>')+botonesAudio(h)+(h.memoria?'<button type="button" class="btn btn-text" data-olvidar="'+esc(h.id)+'">Borrar memoria</button>':'')+'</div></div>'
 }
 function historial(){
   const todo=delPeriodo(),n={};for(const h of todo)n[h.resultado]=(n[h.resultado]||0)+1
@@ -2045,7 +2064,7 @@ function historial(){
   }).join('')||'<div class="queue-empty">'+(dias===1?'Hoy todavía no hay llamadas.':'No hay llamadas en este período.')+' Cada una aparece aquí al terminar.</div>'
   pintarAudio()
   $('#mas').hidden=lista.length<=limite;$('#exportCsvBtn').disabled=!lista.length
-  const r=['No atendió','Llamar después'].includes(filtro)?repetibles():[]
+  const r=['No atendió','Llamar después','Aceptó, falta pago'].includes(filtro)?repetibles():[]
   $('#repetir').hidden=!r.length
   poner('#repetirTexto',r.length>MAX?'Se toman los '+MAX+' más recientes de '+r.length+'.':'Puedes volver a llamar a '+plural(r.length,'contacto','contactos')+'.')
 }
@@ -2061,25 +2080,34 @@ $('#callsList').onclick=e=>{
   const sh=e.target.closest('[data-share]')?.dataset.share;if(sh){compartir(sh);return}
   const bo=e.target.closest('[data-borrar-audio]')?.dataset.borrarAudio
   if(bo){preguntar('¿Borrar esta grabación?','No hay otra copia.','Borrar').then(async si=>{if(si){await borrarAudios([bo]).catch(()=>toast('No se pudo borrar'));historial()}});return}
-  if(r){const h=detalle.historial.find(x=>x.id===r.dataset.recall);if(h){toast(agregarTodos([h]));location.hash='lista'}}
+  const ol=e.target.closest('[data-olvidar]')?.dataset.olvidar
+  if(ol){const h=detalle.historial.find(x=>x.id===ol);preguntar('¿Borrar lo que recuerda LUKMI?','La próxima vez lo llama como si nunca hubieran hablado en esta campaña.','Borrar memoria').then(si=>si&&mandar('olvidar',{tel:h.tel,campana:h.campanaId}));return}
+  if(r){const h=detalle.historial.find(x=>x.id===r.dataset.recall);if(h)repetirCon([h])}
+}
+// La memoria es por campaña: se vuelve a llamar con la misma.
+function repetirCon(l){
+  const ids=new Set(l.map(h=>h.campanaId)),[id]=ids
+  if(ids.size===1&&detalle.campanas.some(c=>c.id===id))$('#listCampaign').value=id
+  toast(agregarTodos(l));location.hash='lista'
 }
 $('#callsList').onkeydown=e=>{if(e.target.id==='audioWaveform'&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();const id=$('#audioPlayBtn').dataset.play,m=metas.get(id);saltar(id,((suena===id?audio.currentTime:0)+(e.key==='ArrowRight'?5:-5))/m.seg)}}
-$('#repetirBtn').onclick=()=>{toast(agregarTodos(repetibles().slice(0,MAX)));location.hash='lista'}
+$('#repetirBtn').onclick=()=>repetirCon(repetibles().slice(0,MAX))
 $('#exportCsvBtn').onclick=()=>{
   // Excel ejecuta celdas que empiezan con estos signos: el apóstrofo lo evita.
   const c=v=>{v=String(v??'');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'}
-  bajar('LUKMI-llamadas.csv','\ufeff'+[['Fecha','Hora','Teléfono','Nombre','Campaña','Resultado','Resumen','Segundos'],...elegidos().map(h=>[dia(h.fecha),hora(h.fecha),'591'+h.tel,h.nombre,h.campana,h.resultado,h.resumen,h.segundos])].map(f=>f.map(c).join(',')).join('\r\n'))
+  bajar('LUKMI-llamadas.csv','\ufeff'+[['Fecha','Hora','Teléfono','Nombre','Negocio','Campaña','Resultado','Resumen','Segundos'],...elegidos().map(h=>[dia(h.fecha),hora(h.fecha),'591'+h.tel,h.nombre,h.negocio,h.campana,h.resultado,h.resumen,h.segundos])].map(f=>f.map(c).join(',')).join('\r\n'))
 }
 
 /* ---------- nueva lista ---------- */
-// Una línea puede traer varios números, o un número con su nombre.
+// Una línea puede traer varios números, o un número con su nombre y su negocio separados por coma.
 function leerLineas(texto){
   const ok=[],mal=[]
   for(const l of texto.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)){
     const re=/(?<![\d+])(?:\+?591[\s-]*)?([67](?:[\s-]*\d){7})(?![\s-]*\d)/g,hay=[...l.matchAll(re)]
     const resto=l.replace(re,' ').replace(/[\s,;"|]+/g,' ').replace(/^[\s:.\-–()]+|[\s:.\-–()]+$/g,'')
     if(!hay.length||/\d{5}/.test(resto)||hay.length>1&&resto){mal.push(l);continue}
-    for(const h of hay)ok.push({tel:h[1].replace(/\D/g,''),nombre:resto.slice(0,60)})
+    const [nombre='',...negocio]=l.replace(re,'|').split(/[,;\t|]/).map(x=>x.replace(/[\s"]+/g,' ').replace(/^[\s:.\-–()]+|[\s:.\-–()]+$/g,'')).filter(Boolean)
+    for(const h of hay)ok.push({tel:h[1].replace(/\D/g,''),nombre:nombre.slice(0,60),negocio:negocio.join(' ').slice(0,60)})
   }
   return {ok,mal}
 }
@@ -2089,7 +2117,7 @@ function agregarTodos(lista){
     if(borrador.some(x=>x.tel===c.tel)){repetidos++;continue}
     if(detalle.noLlamar.includes(c.tel)){bloqueados++;continue}
     if(borrador.length>=MAX){sobran++;continue}
-    borrador.push({tel:c.tel,nombre:c.nombre||''});n++
+    borrador.push({tel:c.tel,nombre:c.nombre||'',negocio:c.negocio||''});n++
   }
   cola()
   return [plural(n,'agregado','agregados'),repetidos&&plural(repetidos,'repetido','repetidos'),bloqueados&&bloqueados+' en «No llamar»',sobran&&sobran+' de más: el máximo es '+MAX].filter(Boolean).join(' · ')
@@ -2097,7 +2125,7 @@ function agregarTodos(lista){
 function cola(){
   try{sessionStorage.setItem('lukmi',JSON.stringify(borrador))}catch{}
   poner('#listCountBadge',borrador.length+' de '+MAX);$('#clearListBtn').hidden=!borrador.length
-  $('#contactQueueList').innerHTML=borrador.map((c,i)=>'<div class="queue-item"><span class="queue-phone mono">'+ver(c.tel)+'</span><span class="queue-name'+(c.nombre?'':' unnamed')+'">'+esc(c.nombre||'Sin nombre')+'</span><button type="button" class="queue-del" data-quitar="'+i+'" aria-label="Quitar '+ver(c.tel)+'">&times;</button></div>').join('')||'<div class="queue-empty">Aún no hay contactos en esta lista.</div>'
+  $('#contactQueueList').innerHTML=borrador.map((c,i)=>'<div class="queue-item"><span class="queue-phone mono">'+ver(c.tel)+'</span><span class="queue-name'+(c.nombre?'':' unnamed')+'">'+esc([c.nombre,c.negocio].filter(Boolean).join(' · ')||'Sin nombre')+'</span><button type="button" class="queue-del" data-quitar="'+i+'" aria-label="Quitar '+ver(c.tel)+'">&times;</button></div>').join('')||'<div class="queue-empty">Aún no hay contactos en esta lista.</div>'
   boton()
 }
 function boton(){
@@ -2114,13 +2142,13 @@ $$('[data-list-mode]').forEach(b=>b.onclick=()=>modo(b.dataset.listMode))
 function agregarUno(){
   const {ok}=leerLineas($('#quickPhone').value)
   if(ok.length!==1){toast('Escribe un número boliviano de 8 dígitos');$('#quickPhone').focus();return}
-  const antes=borrador.length,t=agregarTodos([{tel:ok[0].tel,nombre:$('#quickName').value.trim().slice(0,60)||ok[0].nombre}])
+  const antes=borrador.length,t=agregarTodos([{tel:ok[0].tel,nombre:$('#quickName').value.trim().slice(0,60)||ok[0].nombre,negocio:$('#quickBiz').value.trim().slice(0,60)||ok[0].negocio}])
   if(borrador.length===antes)toast(t.replace('0 agregados · ','No se agregó: '))
-  else $('#quickPhone').value=$('#quickName').value=''
+  else $('#quickPhone').value=$('#quickName').value=$('#quickBiz').value=''
   $('#quickPhone').focus()
 }
 $('#quickAddBtn').onclick=agregarUno
-for(const s of ['#quickPhone','#quickName'])$(s).onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();agregarUno()}}
+for(const s of ['#quickPhone','#quickName','#quickBiz'])$(s).onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();agregarUno()}}
 function agregarTexto(texto){
   const {ok,mal}=leerLineas(texto)
   if(!ok.length&&!mal.length){toast('Pega al menos un número');return}
@@ -2144,7 +2172,7 @@ $('#newListForm').onsubmit=async e=>{
 }
 
 /* ---------- campañas ---------- */
-const camposC={'#campName':'nombre','#campCompany':'empresa','#campGreeting':'saludo','#campGoal':'objetivo','#campInfo':'info'}
+const camposC={'#campName':'nombre','#campCompany':'empresa','#campGreeting':'saludo','#campGoal':'objetivo','#campInfo':'info','#campOffer':'oferta','#campObj':'objeciones'}
 const actual=()=>detalle.campanas.find(c=>c.id===editando)
 const cambiada=()=>Object.entries(camposC).some(([s,k])=>$(s).value.trim()!==(actual()?.[k]||''))
 function opciones(){

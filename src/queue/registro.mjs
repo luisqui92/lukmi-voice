@@ -13,6 +13,9 @@ import {
   randomUUID
 } from 'node:crypto'
 import {
+  crearMemoria
+} from './memoria.mjs'
+import {
   BASE
 } from '../gemini/prompt.mjs'
 
@@ -87,13 +90,22 @@ export function crearRegistro(carpeta, log, ahora = Date.now) {
       empresa: t(c?.empresa, 60, 'Escribí el nombre de la empresa'),
       saludo: t(c?.saludo, 300, 'Escribí el saludo').replace(/\s+/g, ' '),
       objetivo: t(c?.objetivo, 500),
-      info: t(c?.info, 6000, id !== BASE.id && 'Escribí la información que puede dar LUKMI')
+      info: t(c?.info, 6000, id !== BASE.id && 'Escribí la información que puede dar LUKMI'),
+      oferta: t(c?.oferta, 800),
+      objeciones: t(c?.objeciones, 2000)
     }
   }
   campanasMal = !leer('campanas.json', l => {
     if (!Array.isArray(l) || !l.every(c => typeof c?.id === 'string')) throw Error()
     const lista = l.map(c => limpiar(c, c.id))
     campanas = lista.some(c => c.id === BASE.id) ? lista : [BASE, ...lista]
+  })
+
+  const memoria = crearMemoria({
+    leer,
+    escribir,
+    log,
+    ahora
   })
 
   function escribirCampanas(lista) {
@@ -112,6 +124,13 @@ export function crearRegistro(carpeta, log, ahora = Date.now) {
   }
   return {
     version: () => version,
+    recordar: memoria.recordar,
+    memorizar: memoria.anotar,
+    olvidar(tel, campana) {
+      if (typeof tel !== 'string' || !TEL.test(tel)) throw Error('Número inválido')
+      memoria.olvidar(tel, campana)
+      version++
+    },
     campanas: () => campanas,
     campana: id => campanas.find(c => c.id === (id ?? BASE.id)) ?? null,
     guardarCampana(c) {

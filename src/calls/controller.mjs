@@ -18,6 +18,7 @@ export function createCalls({
   acceptDelay = 500,
   terminada = () => {},
   campana = () => null,
+  contacto = () => null,
   grabar = () => null
 }) {
   const getCurrent = () => current
@@ -81,6 +82,7 @@ export function createCalls({
       outgoing,
       item,
       campana: item ? campana(item.campana) : null,
+      contacto: item ? contacto(item) : null,
       dialogo: [],
       pre: [],
       gen: 0,

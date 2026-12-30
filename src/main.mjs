@@ -64,6 +64,7 @@ try {
     log,
     terminada: resultados.terminada,
     campana: registro.campana,
+    contacto: resultados.contacto,
     grabar: grabador.empezar
   })
   startWhatsApp({

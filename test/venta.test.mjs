@@ -1,0 +1,64 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {mkdtempSync,readFileSync,statSync,writeFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {crearCola} from '../src/queue/cola.mjs'
+import {crearArchivo} from '../src/queue/archivo.mjs'
+import {crearRegistro} from '../src/queue/registro.mjs'
+import {crearResultados} from '../src/calls/resultado.mjs'
+import {createCalls} from '../src/calls/controller.mjs'
+import {instrucciones} from '../src/gemini/prompt.mjs'
+import {apertura} from '../src/gemini/apertura.mjs'
+
+const nada=()=>{},dir=()=>mkdtempSync(join(tmpdir(),'lukmi-')),T=Date.parse('2026-12-29T10:00:00-04:00')
+const camp={nombre:'Plan',empresa:'LUKMI',saludo:'Hola, te llamo por el plan. Esta llamada se graba. ¿Podés hablar?',info:'x',oferta:'Plan mensual a Bs 500'}
+const di=(...t)=>t.map(texto=>({quien:'Contacto',texto}))
+function crear(resp){
+  const d=dir(),reloj={t:T},registro=crearRegistro(d,nada,()=>reloj.t),pedidos=[]
+  const r=crearResultados({ai:{models:{generateContent:async p=>{pedidos.push(p);return {text:JSON.stringify(resp.shift())}}}},registro,queue:crearCola(),log:nada,espera:50})
+  return {d,reloj,registro,pedidos,r}
+}
+test('Memoria: una nota por número y campaña, sin mezclar productos, y vence',async()=>{
+  const f=crear([{resultado:'interesado',resumen:'r',nota:'Preguntó precio.\n"Llamar" de tarde.',nombre:'Carlos',negocio:'Inventado SA'},{resultado:'acepto',resumen:'r',nota:'Confirmó el plan.',nombre:'',negocio:''}])
+  const a=f.registro.guardarCampana(camp),b=f.registro.guardarCampana({...camp,nombre:'Otro',oferta:''}),tel='70000001'
+  await f.r.terminada({tel,campana:a},di('soy cárlos, ¿cuánto cuesta?'),30)
+  assert.deepEqual(f.registro.recordar(tel,a),{nombre:'Carlos',negocio:'',nota:'Preguntó precio. Llamar de tarde.',resultado:'Interesado',dias:0})
+  for(const c of [b,undefined])assert.equal(f.registro.recordar(tel,c),null)
+  assert.equal(f.registro.recordar('70000002',a),null)
+  assert.equal(f.registro.historial()[0].nombre,'Carlos')
+  f.reloj.t+=3*864e5
+  await f.r.terminada({tel,campana:a},di('sí, lo confirmo'),30)
+  assert.match(f.pedidos[1].contents,/Nota anterior: Preguntó precio/);assert.equal(f.registro.historial()[0].resultado,'Aceptó, falta pago')
+  const archivo=join(f.d,'memoria.json');assert.equal(statSync(archivo).mode&0o777,0o600);assert.equal(JSON.parse(readFileSync(archivo)).length,1)
+  assert.equal(crearRegistro(f.d,nada,()=>f.reloj.t).recordar(tel,a).nota,'Confirmó el plan.')
+  f.reloj.t+=91*864e5;assert.deepEqual(f.registro.recordar(tel,a),{nombre:'Carlos',negocio:''})
+  f.registro.olvidar(tel,a);assert.equal(f.registro.recordar(tel,a),null)
+})
+test('Buzón no borra la memoria, y sin oferta no se puede marcar una venta',async()=>{
+  const f=crear([{resultado:'interesado',nota:'Quiere el plan.'},{resultado:'buzon',nota:'grabación'},{resultado:'sin_definir',nota:'nada'},{resultado:'acepto'},{resultado:'acepto'}]),tel='70000001'
+  for(let i=0;i<4;i++)await f.r.terminada({tel},di('hola'),5)
+  assert.equal(f.registro.recordar(tel).nota,'Quiere el plan.');assert.equal(f.registro.historial()[0].resultado,'Sin clasificar')
+  assert.doesNotMatch(f.pedidos[0].contents,/acepto|\{/);assert.ok(!f.pedidos[0].config.responseSchema.properties.resultado.enum.includes('acepto'))
+})
+test('Con la memoria dañada la llamada sale igual y el archivo no se pisa',async()=>{
+  const d=dir();writeFileSync(join(d,'memoria.json'),'{');const registro=crearRegistro(d,nada)
+  const r=crearResultados({ai:{models:{generateContent:async()=>({text:'{"resultado":"interesado","resumen":"ok"}'})}},registro,queue:crearCola(),log:nada})
+  await r.terminada({tel:'70000001'},di('hola'),5)
+  assert.equal(registro.historial()[0].resultado,'Interesado');assert.equal(readFileSync(join(d,'memoria.json'),'utf8'),'{')
+  assert.equal(apertura(null,r.contacto({tel:'70000002'})),apertura(null,null))
+})
+test('Saluda por nombre y negocio, no cuenta lo hablado y conserva el aviso de grabación',async()=>{
+  const con={nombre:'Carlos',negocio:'El Sol',nota:'Le pareció caro.',resultado:'Interesado',dias:3},t=apertura(camp,con)
+  assert.match(t,/Decí exactamente: Hola, ¿hablo con Carlos, de El Sol\? Soy la asistente virtual de LUKMI\. Hablamos hace unos días\. Esta llamada se graba\. Esperá/)
+  assert.doesNotMatch(t,/caro/);assert.match(apertura(camp,{...con,nombre:''}),/exactamente: Hola\. Soy .*¿Tenés un momento\?/)
+  assert.match(apertura(camp,{nombre:'Ana'}),/motivo.*por el plan/)
+  const visto=[],c=createCalls({queue:crearCola(),campana:()=>camp,contacto:()=>con,ai:{live:{connect:async o=>{visto.push(o.config.systemInstruction);return {sendRealtimeInput:m=>m.text&&visto.push(m.text),close(){}}}}},context:'',log:nada,acceptDelay:0})
+  c.incoming({coordinator:{setExternalAudioMode(){}},hangup:async()=>{}},'l',true,null,{tel:'70000001'});await new Promise(r=>setTimeout(r,20));c.cerrar()
+  assert.match(visto[0],/Bs 500[^]*«Le pareció caro\.»/);assert.equal(visto[1],t)
+})
+test('Solo intenta cerrar con oferta cargada, y el negocio sobrevive a un reinicio',()=>{
+  assert.match(instrucciones({id:'x',...camp},''),/cerrar esta venta[^]*Nunca cambies el precio/);assert.doesNotMatch(instrucciones({id:'x',...camp,oferta:''},''),/cerrar esta venta/)
+  const q=crearCola();q.online({},'59170000000');q.start({lista:[{tel:'70000001',nombre:'Ana',negocio:' El Sol '}]})
+  const f=crearArchivo(join(dir(),'l.json'),nada);f.guardar(q.state().items);assert.equal(f.leer()[0].negocio,'El Sol')
+})

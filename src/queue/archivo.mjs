@@ -34,6 +34,7 @@ export function crearArchivo(ruta, log) {
           resumen,
           segundos,
           nombre,
+          negocio,
           campana
         }) => ({
           tel,
@@ -47,6 +48,9 @@ export function crearArchivo(ruta, log) {
           }),
           ...(texto(nombre) && {
             nombre
+          }),
+          ...(texto(negocio) && {
+            negocio
           }),
           ...(texto(campana) && {
             campana
