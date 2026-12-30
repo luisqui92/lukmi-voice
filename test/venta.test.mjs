@@ -80,3 +80,6 @@ test('La voz se elige en Ajustes, y si Gemini la rechaza vuelve a la de siempre'
   c.incoming({coordinator:{setExternalAudioMode(){}},hangup:async()=>{}},'l',true,null,{tel:'70000001'});await new Promise(x=>setTimeout(x,700));c.cerrar()
   assert.deepEqual(voces,['Sulafat','Aoede']);assert.match(textos[0],/Es una llamada saliente/)
 })
+test('Un «hola» en medio de una frase no la hace saltar a otro tema, con oferta o sin ella',()=>{
+  for(const c of [null,{id:'x',empresa:'E',saludo:'Hola',oferta:'Pantalla a 100 Bs'}])assert.match(instrucciones(c,''),/solo con «hola»[^.]*no cambies de tema[^.]*repite completa la idea/)
+})
