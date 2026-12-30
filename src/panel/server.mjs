@@ -39,12 +39,13 @@ export function serve(port = 8176) {
         body += part;
         if (body.length > 32768) throw Error()
       }
-      if (['/start', '/ajustes', '/no-llamar', '/campana', '/olvidar'].includes(req.url)) {
+      if (['/start', '/ajustes', '/no-llamar', '/campana', '/olvidar', '/quitar-cita'].includes(req.url)) {
         const data = JSON.parse(body)
         try {
           if (req.url === '/start') queue.start(data)
           else if (req.url === '/ajustes') registro.ajustar(data)
           else if (req.url === '/olvidar') registro.olvidar(data?.tel, data?.campana)
+          else if (req.url === '/quitar-cita') registro.quitarCita(data?.tel, data?.campana)
           else if (req.url === '/campana') {
             if (data?.borrar) {
               if (queue.state().items.some(i => i.campana === data.borrar && !['Finalizada', 'No atendió', 'Sin conexión', 'Sin audio', 'Revisar', 'No llamar'].includes(i.status))) throw Error('Hay números pendientes con esta campaña')
@@ -77,6 +78,7 @@ export function serve(port = 8176) {
         return res.end(JSON.stringify({
           campanas: registro.campanas(),
           noLlamar: registro.bloqueados(),
+          citas: registro.citas(),
           // La nota va solo en la llamada más reciente de cada número y campaña.
           historial: registro.historial().map(h => {
             const k = h.campanaId + '|' + h.tel

@@ -75,8 +75,9 @@ try {
     log,
     atender: process.env.LUKMI_ATENDER === '1'
   })
-  setInterval(() => calls.step(), 1500)
+  const reloj = setInterval(() => calls.step(), 1500)
   for (const s of ['SIGTERM', 'SIGINT']) process.once(s, () => {
+    clearInterval(reloj)
     queue.pause()
     log('APAGANDO')
     setTimeout(() => process.exit(0), calls.cerrar() ? 2000 : 0)

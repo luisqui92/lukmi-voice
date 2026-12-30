@@ -1480,6 +1480,10 @@
     }
 
     /* Panel real */
+    .citas { padding: 14px 24px; border-bottom: 1px solid var(--border-hairline); }
+    .citas h2 { margin: 0; font-size: 14px; font-weight: 600; }
+    .citas .queue-item { padding-left: 0; padding-right: 0; }
+    .citas p { margin: 8px 0 0; }
     #listModeSingle .quick-add-row { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; }
     @media (max-width: 720px) { #listModeSingle .quick-add-row { grid-template-columns: minmax(0, 1fr); } }
     .brand-mark { background-color: #000; border-color: #000; }
@@ -1650,6 +1654,7 @@
           </div>
 
           <div id="filterTabs" class="filter-tabs" role="group" aria-label="Filtrar por resultado"></div>
+          <div id="citas" class="citas" hidden><h2>Volver a llamar</h2><div id="citasLista"></div><p id="citasNota" class="field-hint"></p></div>
           <div id="repetir" class="repeat-row" hidden><span id="repetirTexto"></span><button id="repetirBtn" type="button" class="btn btn-secondary">Preparar lista</button></div>
 
           <div class="calls-thead calls-grid">
@@ -2010,6 +2015,7 @@ function recibir(s){
   if(s.version!==version)cargar(s.version)
   if(s.audios?.length)retirar(s.audios)
   vivo();boton()
+  poner('#citasNota',estado?.items.some(i=>i.status==='Pendiente')&&!estado.run?'La lista está en pausa: estas llamadas esperan a que la continúes.':'LUKMI llama sola a esa hora, dentro de tu horario.')
 }
 let latiendo=false
 async function latir(){
@@ -2060,7 +2066,18 @@ function cajon(h){
     +(mas?'<p class="field-hint call-extra">'+esc(mas)+'</p>':'')+(h.memoria?'<p class="field-hint call-extra"><strong>LUKMI recuerda:</strong> '+esc(h.memoria)+'</p>':'')+reproductor(h)
     +(no?'<p class="field-hint">Este contacto está en «No llamar».</p><div class="drawer-actions">':'<div class="drawer-actions"><a class="btn btn-primary" href="https://wa.me/591'+esc(h.tel)+'" target="_blank" rel="noreferrer">Escribir por WhatsApp</a><button type="button" class="btn btn-secondary" data-recall="'+esc(h.id)+'">Volver a llamar</button>')+botonesAudio(h)+(h.memoria?'<button type="button" class="btn btn-text" data-olvidar="'+esc(h.id)+'">Borrar memoria</button>':'')+'</div></div>'
 }
+function citas(){
+  const l=detalle.citas||[],hoy=dia(Date.now())
+  $('#citas').hidden=!l.length
+  $('#citasLista').innerHTML=l.map((c,i)=>{const f=new Date(c.hora),d=dia(f);return '<div class="queue-item"><span class="queue-phone mono">'+(d===hoy?'':new Date(c.hora).toLocaleDateString('es-BO',{...zona,day:'numeric',month:'short'})+' ')+hora(f)+'</span><span class="queue-name">'+esc([c.nombre||ver(c.tel),campanaDe(c.campana)].filter(Boolean).join(' · '))+'</span><button type="button" class="queue-del" data-cita="'+i+'" aria-label="No volver a llamar a '+esc(c.nombre||ver(c.tel))+'">&times;</button></div>'}).join('')
+}
+$('#citasLista').onclick=async e=>{
+  const b=e.target.closest('[data-cita]');if(!b)return
+  const c=detalle.citas[b.dataset.cita]
+  if(await preguntar('¿Cancelar esta llamada?',(c.nombre||ver(c.tel))+' pidió que lo llamen a las '+hora(new Date(c.hora))+'.','Cancelar llamada'))mandar('quitar-cita',{tel:c.tel,campana:c.campana??'base'})
+}
 function historial(){
+  citas()
   const todo=delPeriodo(),n={};for(const h of todo)n[h.resultado]=(n[h.resultado]||0)+1
   if(filtro&&!n[filtro])filtro=''
   $$('[data-dias]').forEach(b=>{const si=Number(b.dataset.dias)===dias;b.classList.toggle('active',si);b.setAttribute('aria-pressed',si)})

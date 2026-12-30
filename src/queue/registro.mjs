@@ -13,6 +13,9 @@ import {
   randomUUID
 } from 'node:crypto'
 import {
+  crearAgenda
+} from './agenda.mjs'
+import {
   crearMemoria
 } from './memoria.mjs'
 import {
@@ -115,6 +118,13 @@ export function crearRegistro(carpeta, log, ahora = Date.now) {
     ahora
   })
 
+  const agenda = crearAgenda({
+    leer,
+    escribir,
+    log,
+    ahora
+  })
+
   function escribirCampanas(lista) {
     if (campanasMal) throw Error('No se pudieron leer las campañas. Revisá el servidor.')
     escribir('campanas.json', lista)
@@ -133,6 +143,22 @@ export function crearRegistro(carpeta, log, ahora = Date.now) {
     version: () => version,
     recordar: memoria.recordar,
     memorizar: memoria.anotar,
+    ahora,
+    citas: agenda.citas,
+    agendar(cita) {
+      agenda.agendar(cita)
+      version++
+    },
+    quitarCita(tel, campana) {
+      if (typeof tel !== 'string' || !TEL.test(tel)) throw Error('Número inválido')
+      agenda.quitar(tel, campana)
+      version++
+    },
+    tomarCita() {
+      const c = agenda.tomar()
+      if (c) version++
+      return c
+    },
     olvidar(tel, campana) {
       if (typeof tel !== 'string' || !TEL.test(tel)) throw Error('Número inválido')
       memoria.olvidar(tel, campana)

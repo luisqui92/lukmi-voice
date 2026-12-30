@@ -114,9 +114,40 @@ export function crearCola({
     run = true
     guardar()
   }
+  // Suma la llamada que pidió un contacto, delante de las pendientes. Si la lista está en pausa, espera.
+  function sumarCita() {
+    if (!registro || !run && items.some(i => i.status === 'Pendiente')) return
+    const terminada = i => !['Pendiente', 'Reintentando'].includes(i.status)
+    if (run && items.length >= 50 && !items.some(terminada)) return
+    const c = registro.tomarCita()
+    if (!c) return
+    if (!run) items = []
+    items = items.filter(i => i.status !== 'Pendiente' || i.tel !== c.tel || (i.campana ?? 'base') !== (c.campana ?? 'base'))
+    if (items.length >= 50) items.splice(items.findIndex(terminada), 1)
+    const i = items.findIndex(x => x.status === 'Pendiente')
+    items.splice(i < 0 ? items.length : i, 0, {
+      tel: c.tel,
+      status: 'Pendiente',
+      cita: true,
+      ...(c.nombre && {
+        nombre: c.nombre
+      }),
+      ...(c.negocio && {
+        negocio: c.negocio
+      }),
+      ...(c.campana && {
+        campana: c.campana
+      })
+    })
+    run = true
+    log('CITA toca llamar')
+    guardar()
+  }
   async function step(busy, connect, end) {
-    if (!run || busy || active || !line || locked || now() < notBefore) return
+    if (busy || active || !line || locked || now() < notBefore) return
     if (registro && (registro.danado() || !registro.abierto())) return
+    sumarCita()
+    if (!run) return
     const item = items.find(i => i.status === 'Pendiente')
     if (!item) return pause()
     // Sin su campaña no se llama: diría el mensaje de otro cliente.
