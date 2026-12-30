@@ -2,6 +2,7 @@ import {
   reset
 } from '../audio/stream.mjs'
 import {
+  VOCES,
   instrucciones
 } from './prompt.mjs'
 import {
@@ -64,7 +65,7 @@ export function createLive({
           speechConfig: {
             voiceConfig: {
               prebuiltVoiceConfig: {
-                voiceName: 'Aoede'
+                voiceName: c.retries ? VOCES[0] : c.voz ?? VOCES[0]
               }
             }
           },

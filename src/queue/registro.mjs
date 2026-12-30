@@ -16,7 +16,8 @@ import {
   crearMemoria
 } from './memoria.mjs'
 import {
-  BASE
+  BASE,
+  VOCES
 } from '../gemini/prompt.mjs'
 
 const TEL = /^[67]\d{7}$/
@@ -33,7 +34,8 @@ export function crearRegistro(carpeta, log, ahora = Date.now) {
   let ajustes = {
       desde: '08:00',
       hasta: '20:00',
-      pausa: 20
+      pausa: 20,
+      voz: VOCES[0]
     },
     bloqueados = new Set(),
     danado = false,
@@ -62,10 +64,12 @@ export function crearRegistro(carpeta, log, ahora = Date.now) {
   function validar(a) {
     if (!HORA.test(a?.desde) || !HORA.test(a?.hasta) || minutos(a.desde) >= minutos(a.hasta)) throw Error('Revisá el horario')
     if (!Number.isInteger(a.pausa) || a.pausa < 0 || a.pausa > 3600) throw Error('La pausa va de 0 a 3600 segundos')
+    if (a.voz !== undefined && !VOCES.includes(a.voz)) throw Error('Elige una voz de la lista')
     return {
       desde: a.desde,
       hasta: a.hasta,
-      pausa: a.pausa
+      pausa: a.pausa,
+      voz: a.voz ?? ajustes.voz
     }
   }
   leer('ajustes.json', a => {

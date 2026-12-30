@@ -1869,6 +1869,18 @@
                 <label for="pausa" class="field-label">Pausa entre llamadas, en segundos</label>
                 <input id="pausa" type="number" min="0" max="3600" required class="field-input mono">
               </div>
+              <div class="field-group" style="margin-top:16px">
+                <label for="voz" class="field-label">Voz de LUKMI</label>
+                <select id="voz" class="field-input">
+                  <option value="Aoede">Aoede, ligera</option>
+                  <option value="Sulafat">Sulafat, cálida</option>
+                  <option value="Achernar">Achernar, suave</option>
+                  <option value="Vindemiatrix">Vindemiatrix, amable</option>
+                  <option value="Leda">Leda, juvenil</option>
+                  <option value="Kore">Kore, firme</option>
+                </select>
+                <span class="field-hint">Vale desde la próxima llamada. Pruébala primero con tu teléfono.</span>
+              </div>
               <button type="submit" class="btn btn-primary" style="margin-top:16px; padding:0 24px;">Guardar ajustes</button>
             </div>
 
@@ -1967,7 +1979,7 @@ function vivo(){
   }else if(s.run){
     const falta=s.espera?' en '+s.espera+' s':''
     if(!s.online){chapa='Esperando';nombre='WhatsApp sin conexión';nota='La lista sigue sola cuando vuelva.'}
-    else if(s.fuera){chapa='Fuera de horario';nombre='Sigue a las '+s.ajustes.desde;nota='Faltan '+plural(quedan,'llamada','llamadas')+'.'}
+    else if(s.fuera){chapa='Fuera de horario';nombre='Sigue a las '+s.ajustes.desde;nota='Tu horario es de '+s.ajustes.desde+' a '+s.ajustes.hasta+'. Faltan '+plural(quedan,'llamada','llamadas')+'.'}
     else if(previa?.status==='No atendió'&&s.espera){est='sin_respuesta';chapa='No respondió';nombre=nombreDe(previa);tel=previa.nombre?ver(previa.tel):'';nota=sig?'Sigue '+nombreDe(sig)+falta:''}
     else{chapa='En espera';nombre=sig?nombreDe(sig):'';tel=sig?.nombre?ver(sig.tel):'';nota='Llama'+(falta||' enseguida')+'.'}
   }else if(quedan){chapa='En pausa';nombre='Lista en pausa';nota='Sigue '+nombreDe(sig)}
@@ -1994,7 +2006,7 @@ function recibir(s){
   estado=s
   linea(s.online&&!s.locked,s.online?'WhatsApp conectado':'WhatsApp sin conexión')
   avisar(s.locked?'Una llamada no se pudo cerrar bien. La lista queda detenida: revisa la línea en el servidor.':!s.online?'WhatsApp está desconectado. LUKMI intenta volver a conectarse solo.':'')
-  if(s.ajustes&&!cargados){cargados=true;$('#timeFrom').value=s.ajustes.desde;$('#timeTo').value=s.ajustes.hasta;$('#pausa').value=s.ajustes.pausa}
+  if(s.ajustes&&!cargados){cargados=true;$('#timeFrom').value=s.ajustes.desde;$('#timeTo').value=s.ajustes.hasta;$('#pausa').value=s.ajustes.pausa;$('#voz').value=s.ajustes.voz}
   if(s.version!==version)cargar(s.version)
   if(s.audios?.length)retirar(s.audios)
   vivo();boton()
@@ -2166,7 +2178,7 @@ $('#newListForm').onsubmit=async e=>{
   const quedan=estado.items.filter(i=>i.status==='Pendiente').length
   const texto='Campaña: '+c.nombre+' ('+c.empresa+')\nSon llamadas reales por WhatsApp. Confirma que estos contactos aceptaron recibirlas.'
     +(quedan?'\n\nLa lista en pausa todavía tiene '+plural(quedan,'número','números')+' sin llamar. Esta la reemplaza.':'')
-    +(estado.fuera?'\n\nEstás fuera de horario: empieza a las '+estado.ajustes.desde+'.':'')
+    +(estado.fuera?'\n\nAhora está fuera de tu horario, que va de '+estado.ajustes.desde+' a '+estado.ajustes.hasta+'. La lista espera y empieza sola a las '+estado.ajustes.desde+'. Puedes cambiarlo en Ajustes.':'')
   if(!await preguntar('¿Iniciar '+plural(borrador.length,'llamada','llamadas')+'?',texto,'Sí, aceptaron'))return
   if(await mandar('start',{lista:borrador,campana:c.id})){borrador=[];cola();location.hash='llamadas'}
 }
@@ -2206,7 +2218,7 @@ $('#campDelBtn').onclick=async()=>{
 /* ---------- ajustes ---------- */
 $('#settingsForm').onsubmit=async e=>{
   e.preventDefault()
-  try{const s=await pedir('ajustes',{desde:$('#timeFrom').value,hasta:$('#timeTo').value,pausa:Number($('#pausa').value)});recibir(s);toast('Ajustes guardados')}
+  try{const s=await pedir('ajustes',{desde:$('#timeFrom').value,hasta:$('#timeTo').value,pausa:Number($('#pausa').value),voz:$('#voz').value});recibir(s);toast('Ajustes guardados')}
   catch(x){await preguntar('No se guardó',x.message,'Entendido',true)}
 }
 async function bloquear(tel,quitar=false){
