@@ -4,6 +4,9 @@ const ESPERA_AUDIO = 8000
 const ESPERA_SALUDO = 3000
 const SALUDO_MAX = 12000
 const COLA_SALUDO = 1200
+const CALLADO = 12000
+const CON_RUIDO = 18000
+const SEGUNDO_AVISO = 10000
 
 export function reset(c) {
   c.q = [];
@@ -34,6 +37,21 @@ export function createStream({
       })
     c.eco = null
     return false
+  }
+
+  // Si nadie contesta, pregunta una vez, se despide y corta. Con ruido fuerte espera más la primera vez: puede estar hablando.
+  function callado(c, t) {
+    if (!c.live || !c.sono || c.n || c.saluda || c.salida || c.closing) return
+    if (c.oyo > (c.aviso ?? Infinity)) c.avisos = 0
+    const espera = c.avisos ? SEGUNDO_AVISO : t - (c.fuerte ?? 0) < 3000 ? CON_RUIDO : CALLADO
+    if (t - Math.max(c.sono, c.oyo ?? 0) < espera) return
+    c.avisos = (c.avisos ?? 0) + 1
+    c.aviso = c.sono = t
+    log('SIN RESPUESTA', c.avisos)
+    if (c.avisos > 2) return finish(c, 'despedida')
+    send(c, {
+      text: c.avisos === 1 ? 'El contacto no responde. Pregunta solo: ¿Sigues ahí?' : 'El contacto sigue sin responder. Di únicamente: Gracias por tu tiempo. ¡Hasta luego!'
+    })
   }
 
   function tick(c) {
@@ -73,6 +91,8 @@ export function createStream({
         }
       });
     }
+    callado(c, t);
+    if (getCurrent() !== c) return;
     // Sin audio entrante no se empieza el saludo: la llamada puede cortarse y repetirse.
     if (c.outgoing && !c.firstRx) return;
     if (!c.started && t - c.start < 5000 && (!c.firstRx || t - c.firstRx < 240)) return;
@@ -105,6 +125,7 @@ export function createStream({
       c.grabacion?.agregar(1, block);
       result?.catch?.(() => finish(c, 'error de salida'));
       c.tx += i;
+      c.sono = t;
     } catch {
       finish(c, 'error de salida')
     }
@@ -136,7 +157,7 @@ export function createStream({
     c.last = now();
     c.firstRx ??= c.last;
     c.filled = c.last;
-    if (pcm.some(x => Math.abs(x) > 0.035)) c.voice = c.last;
+    if (pcm.some(x => Math.abs(x) > 0.035)) c.voice = c.fuerte = c.last;
     c.paused = false;
     c.rx += pcm.length;
     for (const x of pcm) c.peak = Math.max(c.peak, Math.abs(x));

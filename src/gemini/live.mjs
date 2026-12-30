@@ -84,6 +84,7 @@ export function createLive({
             if (!valid()) return;
             const s = m.serverContent;
             if (s) {
+              if (s.inputTranscription?.text?.trim()) c.oyo = now();
               transcribir(c, 'Contacto', s.inputTranscription?.text);
               transcribir(c, 'LUKMI', s.outputTranscription?.text);
             }
@@ -92,7 +93,7 @@ export function createLive({
             if (s.interrupted && c.salida) return;
             frase = (frase + (s.outputTranscription?.text || '')).slice(-300);
             const texto = frase.toLowerCase().replace(/[^a-z]/g, '');
-            if (!c.salida && /^graciasportutiempo.{0,24}hastaluego$/.test(texto)) {
+            if (!c.salida && (/^graciasportutiempo.{0,24}hastaluego$/.test(texto) || /te(vuelvoa|voya)?llam(o|ar|amos).{0,70}(hastaluego|hastapronto|chau|adis)$/.test(texto))) {
               c.salida = now();
               clearTimeout(c.bye);
               log('DESPEDIDA');
