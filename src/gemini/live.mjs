@@ -31,6 +31,7 @@ export function createLive({
     if (getCurrent() !== c || g !== c.gen) return;
     clearTimeout(c.watch);
     c.gen++;
+    c.saluda = 0;
     const old = c.live;
     c.live = null;
     try {
@@ -109,7 +110,9 @@ export function createLive({
               if (!p.inlineData?.data) continue;
               const pcm = haciaWhatsApp(Buffer.from(p.inlineData.data, 'base64'));
               if (!pcm.length) continue;
+              if (c.saludo) c.saluda = now();
               c.saludo = 0;
+              c.recibido = now();
               if (c.n + pcm.length > 16000 * 45) return finish(c, 'cola excesiva');
               if (!c.n) c.first = now();
               c.q.push(pcm);
@@ -118,6 +121,7 @@ export function createLive({
             }
             if (s.turnComplete) {
               c.ready = true;
+              c.saludado = true;
               log('TURNO terminado')
             }
           }

@@ -2,6 +2,8 @@ export const SIN_AUDIO = 'SIN AUDIO ENTRANTE'
 export const CORTADA = 'contacto cortó'
 const ESPERA_AUDIO = 8000
 const ESPERA_SALUDO = 3000
+const SALUDO_MAX = 12000
+const COLA_SALUDO = 1200
 
 export function reset(c) {
   c.q = [];
@@ -18,8 +20,21 @@ export function createStream({
   log,
   haciaGemini
 }) {
-  // Un «hola» al atender cancelaría el saludo: Gemini escucha recién cuando empieza a saludar.
-  const saludando = c => c.saludo && now() - c.saludo < ESPERA_SALUDO
+  // Un «hola, buenos días» cancelaría el saludo: Gemini escucha recién cuando terminó de sonar.
+  function saludando(c) {
+    const t = now()
+    if (c.saludo && t - c.saludo < ESPERA_SALUDO) return true
+    if (!c.saluda) return false
+    if (t - c.saluda < SALUDO_MAX && (c.n || !c.saludado && t - c.recibido < 700)) return true
+    c.saluda = 0
+    // Lo dicho sobre el final del saludo puede ser la respuesta: se entrega ahora.
+    for (const [cuando, audio] of c.eco ?? [])
+      if (t - cuando < COLA_SALUDO) send(c, {
+        audio
+      })
+    c.eco = null
+    return false
+  }
 
   function tick(c) {
     if (getCurrent() !== c) return;
@@ -129,7 +144,10 @@ export function createStream({
       data: haciaGemini(pcm),
       mimeType: 'audio/pcm;rate=16000'
     };
-    if (saludando(c)) return;
+    if (saludando(c)) {
+      if (c.saluda) (c.eco ??= []).push([c.last, a]);
+      return;
+    }
     if (c.live) send(c, {
       audio: a
     });

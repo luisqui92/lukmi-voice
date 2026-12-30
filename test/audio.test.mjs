@@ -29,6 +29,7 @@ function fixture(t) {
     advance(ms){time+=ms},
     reply(){callbacks.onmessage({serverContent:{turnComplete:true,
       modelTurn:{parts:[{inlineData:{data:'AQI='}}]}}})},
+    parte(){callbacks.onmessage({serverContent:{modelTurn:{parts:[{inlineData:{data:'AQI='}}]}}})},
     async dial(){
       queue.start(['70000001','70000002'])
       return this.next()
@@ -45,6 +46,7 @@ for(const source of ['global','directa','motor']){
   test('Entrada '+source+' sin duplicados y con limpieza',async t=>{
     const f=fixture(t),call=await f.dial()
     f.reply()
+    f.advance(12000) // el saludo ya pasó
     const pcm=new Float32Array(960).fill(0.5)
     f.manager.emit('call_inbound_audio',{callId:'otra'},pcm)
     assert.equal(f.inputs.length,1)
@@ -118,14 +120,37 @@ test('Si el contacto cuelga sin audio no se lo vuelve a llamar',async t=>{
   assert.equal(f.queue.state().run,false)
   assert.deepEqual(estados(f),['Sin audio','Pendiente'])
 })
-test('Un hola al atender no cancela el saludo',async t=>{
+test('Un «hola, buenos días» no corta el saludo: LUKMI lo termina y recién ahí escucha',async t=>{
   const f=fixture(t),call=await f.dial()
   const hola=()=>f.calls.inbound(f.v,call.callId,new Float32Array(960).fill(0.5))
   hola()
   assert.equal(f.inputs.length,1)
+  // El saludo son 10 bloques. El contacto habla mientras suena.
+  for(let i=0;i<9;i++)f.parte()
   f.reply()
-  hola()
-  assert.ok(f.inputs[1]?.audio)
+  f.advance(300)
+  while(f.blocks.length<5){hola();f.advance(60);await espera(20)}
+  assert.equal(f.inputs.length,1)
+  while(f.blocks.length<10){f.advance(60);await espera(20)}
+  // Lo último que dijo no se pierde, lo del comienzo del saludo sí.
+  f.advance(2000);hola()
+  assert.equal(f.inputs.filter(i=>i.audio).length,1)
+  hola();assert.equal(f.inputs.filter(i=>i.audio).length,2)
+})
+test('Lo que el contacto dice al final del saludo sí se escucha',async t=>{
+  const f=fixture(t),call=await f.dial()
+  const si=()=>f.calls.inbound(f.v,call.callId,new Float32Array(960).fill(0.5))
+  si();f.reply();f.advance(300);si();si()
+  assert.equal(f.inputs.length,1)
+  while(f.blocks.length<1){f.advance(60);await espera(20)}
+  si();assert.equal(f.inputs.filter(i=>i.audio).length,3)
+})
+test('Si el saludo queda trabado, LUKMI vuelve a escuchar igual',async t=>{
+  const f=fixture(t),call=await f.dial()
+  const di=()=>f.calls.inbound(f.v,call.callId,new Float32Array(960))
+  di();f.parte();while(f.blocks.length<1){f.advance(60);await espera(20)}
+  di();f.advance(800);di()
+  assert.ok(f.inputs.some(i=>i.audio))
 })
 test('Si el saludo no llega en 3 segundos, vuelve a escuchar',async t=>{
   const f=fixture(t),call=await f.dial()
