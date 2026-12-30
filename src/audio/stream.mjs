@@ -7,6 +7,8 @@ const COLA_SALUDO = 1200
 const CALLADO = 12000
 const CON_RUIDO = 18000
 const SEGUNDO_AVISO = 10000
+const SILENCIO_REAL = 4000
+const DESFASE = 120
 
 export function reset(c) {
   c.q = [];
@@ -37,6 +39,27 @@ export function createStream({
       })
     c.eco = null
     return false
+  }
+
+  const callar = (c, ms) => send(c, {
+    audio: {
+      data: Buffer.alloc(ms * 32).toString('base64'),
+      mimeType: 'audio/pcm;rate=16000'
+    }
+  })
+
+  // Al callarse el contacto, WhatsApp manda 10 ms de cada 60 y Gemini tarda seis veces más en notar que terminó.
+  // Se completa con silencio lo que falte, solo entre tramas calladas y poco después de que habló.
+  function alReloj(c, pcm, fuerte) {
+    const t = c.last,
+      ms = pcm.length / 16
+    if (!c.oido || t - c.oido > 1000) c.oido = t - ms
+    const falta = Math.floor(t - c.oido - ms)
+    if (!fuerte && falta >= DESFASE && t - (c.fuerte ?? -Infinity) < SILENCIO_REAL) {
+      callar(c, falta)
+      c.oido += falta
+    }
+    c.oido = Math.min(c.oido + ms, t + DESFASE)
   }
 
   // Si nadie contesta, pregunta una vez, se despide y corta. Con ruido fuerte espera más la primera vez: puede estar hablando.
@@ -84,12 +107,8 @@ export function createStream({
     if (c.live && !saludando(c) && c.voice && t - c.voice < 900 && t - c.last > 150 && t - c.filled >= 60) {
       const ms = Math.min(180, Math.floor((t - c.filled) / 60) * 60);
       c.filled += ms;
-      send(c, {
-        audio: {
-          data: Buffer.alloc(ms * 32).toString('base64'),
-          mimeType: 'audio/pcm;rate=16000'
-        }
-      });
+      if (c.oido) c.oido += ms;
+      callar(c, ms);
     }
     callado(c, t);
     if (getCurrent() !== c) return;
@@ -157,7 +176,8 @@ export function createStream({
     c.last = now();
     c.firstRx ??= c.last;
     c.filled = c.last;
-    if (pcm.some(x => Math.abs(x) > 0.035)) c.voice = c.fuerte = c.last;
+    const fuerte = pcm.some(x => Math.abs(x) > 0.035);
+    if (fuerte) c.voice = c.fuerte = c.last;
     c.paused = false;
     c.rx += pcm.length;
     for (const x of pcm) c.peak = Math.max(c.peak, Math.abs(x));
@@ -166,13 +186,16 @@ export function createStream({
       mimeType: 'audio/pcm;rate=16000'
     };
     if (saludando(c)) {
+      c.oido = 0;
       if (c.saluda) (c.eco ??= []).push([c.last, a]);
       return;
     }
-    if (c.live) send(c, {
-      audio: a
-    });
-    else {
+    if (c.live) {
+      alReloj(c, pcm, fuerte);
+      send(c, {
+        audio: a
+      });
+    } else {
       c.pre.push(a);
       if (c.pre.length > 30) c.pre.shift()
     }
