@@ -1,3 +1,5 @@
+export const MODELO = 'gemini-3.8-live'
+
 // La primera es la de siempre y la de reserva si Gemini rechaza otra.
 export const VOCES = ['Aoede', 'Sulafat', 'Achernar', 'Vindemiatrix', 'Leda', 'Kore']
 

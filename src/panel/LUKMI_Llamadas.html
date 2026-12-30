@@ -1884,7 +1884,8 @@
                   <option value="Leda">Leda, juvenil</option>
                   <option value="Kore">Kore, firme</option>
                 </select>
-                <span class="field-hint">Vale desde la próxima llamada. Pruébala primero con tu teléfono.</span>
+                <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:4px"><button type="button" class="btn btn-secondary" data-muestra="pura">Escuchar Gemini puro</button><button type="button" class="btn btn-secondary" data-muestra="llamada">Escuchar como en la llamada</button></div>
+                <span class="field-hint">Suena aquí, sin llamar a nadie. La voz elegida se usa después de guardar.</span>
               </div>
               <button type="submit" class="btn btn-primary" style="margin-top:16px; padding:0 24px;">Guardar ajustes</button>
             </div>
@@ -2233,6 +2234,16 @@ $('#campDelBtn').onclick=async()=>{
 }
 
 /* ---------- ajustes ---------- */
+const prueba=new Audio();let urlPrueba=''
+for(const b of $$('[data-muestra]'))b.onclick=async()=>{
+  const todos=$$('[data-muestra]'),antes=b.textContent;prueba.pause();todos.forEach(x=>x.disabled=true);b.textContent='Preparando…'
+  try{
+    const r=await fetch('/muestra',{method:'POST',headers:{'X-Panel':token},body:JSON.stringify({voz:$('#voz').value,pura:b.dataset.muestra==='pura'})})
+    if(!r.ok)throw Error(await r.text()||'LUKMI se reinició. Recarga la página.')
+    URL.revokeObjectURL(urlPrueba);prueba.src=urlPrueba=URL.createObjectURL(await r.blob());await prueba.play()
+  }catch(e){toast(e.message||'No se pudo escuchar')}
+  b.textContent=antes;todos.forEach(x=>x.disabled=false)
+}
 $('#settingsForm').onsubmit=async e=>{
   e.preventDefault()
   try{const s=await pedir('ajustes',{desde:$('#timeFrom').value,hasta:$('#timeTo').value,pausa:Number($('#pausa').value),voz:$('#voz').value});recibir(s);toast('Ajustes guardados')}

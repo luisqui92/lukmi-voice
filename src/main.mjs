@@ -20,8 +20,12 @@ import {
   crearResultados
 } from './calls/resultado.mjs'
 import {
+  crearMuestra
+} from './gemini/muestra.mjs'
+import {
   queue,
   serve,
+  usarMuestra,
   usarGrabador,
   usarRegistro
 } from './panel/server.mjs'
@@ -68,6 +72,10 @@ try {
     voz: () => registro.ajustes().voz,
     grabar: grabador.empezar
   })
+  usarMuestra(crearMuestra({
+    ...deps,
+    ocupada: () => calls.busy() || queue.state().busy
+  }))
   startWhatsApp({
     ...deps,
     queue,

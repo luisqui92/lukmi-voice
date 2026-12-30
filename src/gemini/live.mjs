@@ -2,6 +2,7 @@ import {
   reset
 } from '../audio/stream.mjs'
 import {
+  MODELO,
   VOCES,
   instrucciones
 } from './prompt.mjs'
@@ -60,7 +61,7 @@ export function createLive({
     c.watch = setTimeout(() => recover(c, g, 'tiempo de conexión'), 10000);
     try {
       const live = await ai.live.connect({
-        model: 'gemini-3.8-live',
+        model: MODELO,
         config: {
           responseModalities: ['AUDIO'],
           speechConfig: {

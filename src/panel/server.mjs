@@ -14,7 +14,11 @@ export const queue = crearCola()
 const token = randomBytes(24).toString('hex')
 const page = readFileSync(new URL('./LUKMI_Llamadas.html', import.meta.url), 'utf8').replace("const token=''", "const token='" + token + "'")
 let registro = null,
-  grabador = null
+  grabador = null,
+  muestra = null
+export const usarMuestra = m => {
+  muestra = m
+}
 export const usarGrabador = g => {
   grabador = g
 }
@@ -62,6 +66,18 @@ export function serve(port = 8176) {
             'Content-Type': 'text/plain;charset=utf-8'
           });
           return res.end(e.message || 'Revisá números inválidos o repetidos')
+        }
+      } else if (req.url === '/muestra') {
+        try {
+          if (!muestra) throw Error('LUKMI todavía está arrancando')
+          const audio = await muestra(JSON.parse(body) ?? {})
+          res.setHeader('Content-Type', 'audio/wav')
+          return res.end(audio)
+        } catch (e) {
+          res.writeHead(400, {
+            'Content-Type': 'text/plain;charset=utf-8'
+          })
+          return res.end(e.message)
         }
       } else if (req.url === '/pause') queue.pause()
       else if (req.url === '/grabar') grabador?.pedir(JSON.parse(body) === true)
