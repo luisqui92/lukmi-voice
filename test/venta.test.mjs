@@ -50,7 +50,7 @@ test('Con la memoria dañada la llamada sale igual y el archivo no se pisa',asyn
 })
 test('Saluda por nombre y negocio, no cuenta lo hablado y conserva el aviso de grabación',async()=>{
   const con={nombre:'Carlos',negocio:'El Sol',nota:'Le pareció caro.',resultado:'Interesado',dias:3},t=apertura(camp,con)
-  assert.match(t,/a Carlos por su nombre[^]*asistente virtual de LUKMI[^]*hablaron hace unos días: menciónalo sin contar[^]*tal cual: «Esta llamada se graba\.»[^]*si tiene un momento/)
+  assert.match(t,/a Carlos por su nombre[^]*asistente virtual de LUKMI[^]*si tiene un momento[^]*hablaron hace unos días: menciónalo sin contar[^]*tal cual, aunque te alargues: «Esta llamada se graba\.»/)
   assert.doesNotMatch(t,/caro/);assert.doesNotMatch(apertura(camp,{...con,nombre:''}),/por su nombre|Carlos/)
   assert.match(apertura(camp,{nombre:'Ana'}),/a Ana por su nombre[^]*«Te llamo por el plan\./)
   assert.match(apertura(null,{nombre:'Ana'}),/«Soy la asistente virtual de LUKMI\. Te llamo por la publicidad/)
@@ -81,5 +81,5 @@ test('La voz se elige en Ajustes, y si Gemini la rechaza vuelve a la de siempre'
   assert.deepEqual(voces,['Sulafat','Aoede']);assert.match(textos[0],/Acaban de atender tu llamada/)
 })
 test('Un «hola» en medio de una frase no la hace saltar a otro tema, con oferta o sin ella',()=>{
-  for(const c of [null,{id:'x',empresa:'E',saludo:'Hola',oferta:'Pantalla a 100 Bs'}])assert.match(instrucciones(c,''),/«hola»[^.]*retómala[^]*Nunca te quedes en un simple «te escucho»[^]*No inventes precios[^]*inteligencia artificial/)
+  for(const c of [null,{id:'x',empresa:'E',saludo:'Hola',oferta:'Pantalla a 100 Bs'}])assert.match(instrucciones(c,''),/«hola»[^.]*retómala[^]*sigue con el motivo[^]*No inventes precios[^]*inteligencia artificial[^]*hablar con una persona/)
 })

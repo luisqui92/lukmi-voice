@@ -17,13 +17,13 @@ export function apertura(campana, contacto) {
   const c = campana ?? BASE,
     nombre = contacto?.nombre,
     grabada = c.saludo.match(/[^.!?¿¡]*\bgrab[^.!?]*[.!]?/i)?.[0].trim() ?? '',
-    antes = contacto?.cita ? 'Te pidió que lo llamaras a esta hora: recuérdaselo junto con el motivo. ' : contacto?.nota ? `Ya hablaron ${cuando(contacto.dias)}: menciónalo sin contar de qué. ` : ''
-  return `Acaban de atender tu llamada. Saluda${nombre ? ` a ${nombre} por su nombre` : ''} en un solo turno breve, con tus propias palabras y con soltura, sin sonar a texto leído. ` +
-    `Tiene que quedar claro que eres la asistente virtual de ${c.empresa} y para qué llamas. ${antes}Guíate por este saludo, sin recitarlo: «${limpia(c.saludo)}» ` +
-    (grabada ? `Este aviso sí dilo tal cual: «${grabada}» ` : '') +
-    'Termina preguntando si tiene un momento y espera. Después sigue sin volver a saludar ni presentarte. ' +
-    (nombre ? `Si te dicen que no es ${nombre}, pregunta si puede pasarte con ${nombre} y no cuentes nada de lo hablado. ` : '') +
-    (contacto?.nota ? 'Cuando acepte hablar, retoma desde donde quedaron, según tu nota. ' : '') +
+    antes = contacto?.cita ? 'Te pidió que lo llamaras a esta hora: recuérdaselo. ' : contacto?.nota ? `Ya hablaron ${cuando(contacto.dias)}: menciónalo sin contar de qué. ` : ''
+  return `Acaban de atender tu llamada. Saluda${nombre ? ` a ${nombre} por su nombre` : ''} con tus palabras, sin sonar a texto leído, en un solo turno de unas 20 palabras: ` +
+    `que eres la asistente virtual de ${c.empresa}, para qué llamas y si tiene un momento. ${antes}Guíate por este saludo, sin recitarlo: «${limpia(c.saludo)}» ` +
+    (grabada ? `Este aviso dilo tal cual, aunque te alargues: «${grabada}» ` : '') +
+    'Espera la respuesta y no vuelvas a presentarte. ' +
+    (nombre ? `Si no es ${nombre}, pregunta si puede pasarte y no cuentes nada de lo hablado. ` : '') +
+    (contacto?.nota ? 'Cuando acepte hablar, retoma desde tu nota. ' : '') +
     'Si no le interesa, respeta su decisión y despídete.'
 }
 
