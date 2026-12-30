@@ -98,6 +98,9 @@ export function crearRegistro(carpeta, log, ahora = Date.now) {
   campanasMal = !leer('campanas.json', l => {
     if (!Array.isArray(l) || !l.every(c => typeof c?.id === 'string')) throw Error()
     const lista = l.map(c => limpiar(c, c.id))
+    // Al guardar otra campaña se copió también el saludo original, con acento argentino.
+    for (const c of lista)
+      if (c.id === BASE.id && c.saludo === BASE.saludo.replace('Tienes', 'Tenés')) c.saludo = BASE.saludo
     campanas = lista.some(c => c.id === BASE.id) ? lista : [BASE, ...lista]
   })
 

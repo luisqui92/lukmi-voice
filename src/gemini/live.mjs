@@ -130,7 +130,7 @@ export function createLive({
       c.live = live;
       if (c.closing) return finish(c, 'cierre');
       if (c.greeted) send(c, {
-        text: 'Se recuperó el audio. Sin saludar, pedí que repitan la última frase.'
+        text: 'Se recuperó el audio. Sin saludar, pide que repitan la última frase.'
       });
       else {
         c.greeted = true;
@@ -140,7 +140,7 @@ export function createLive({
           text: apertura(c.campana, c.contacto)
         });
         else send(c, {
-          text: 'Decí exactamente esto y escuchá: ¡Hola! Soy la asistente virtual de LUKMI. ¿Cómo estás?'
+          text: 'Di exactamente esto y escucha: ¡Hola! Soy la asistente virtual de LUKMI. ¿Cómo estás?'
         });
       }
       for (const a of c.pre.splice(0)) send(c, {

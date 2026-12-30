@@ -47,7 +47,7 @@ test('Cada llamada usa el saludo y los datos de su campaña',async()=>{
     c.incoming({coordinator:{setExternalAudioMode(){}},hangup:async()=>{}},'l'+campana,true,null,{tel:'70000002',campana});await new Promise(r=>setTimeout(r,20));c.cerrar()
   }
   assert.match(visto[0],/asistente virtual de Dental Sur[^]*control gratis[^]*de 9 a 18/);assert.doesNotMatch(visto[0],/Aranjuez|LUKMI/)
-  assert.match(visto[1],/Decí: Hola, soy de Dental Sur/)
+  assert.match(visto[1],/Di: Hola, soy de Dental Sur/)
   assert.match(visto[2],/LUKMI[^]*DATOS ARANJUEZ/);assert.ok(visto[3].includes(BASE.saludo))
   assert.equal(instrucciones(null,'x'),instrucciones(BASE,'x'))
 })

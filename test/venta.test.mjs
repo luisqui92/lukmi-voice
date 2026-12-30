@@ -8,8 +8,8 @@ import {crearArchivo} from '../src/queue/archivo.mjs'
 import {crearRegistro} from '../src/queue/registro.mjs'
 import {crearResultados} from '../src/calls/resultado.mjs'
 import {createCalls} from '../src/calls/controller.mjs'
-import {instrucciones} from '../src/gemini/prompt.mjs'
-import {apertura} from '../src/gemini/apertura.mjs'
+import {BASE,instrucciones} from '../src/gemini/prompt.mjs'
+import {apertura,sobreContacto} from '../src/gemini/apertura.mjs'
 
 const nada=()=>{},dir=()=>mkdtempSync(join(tmpdir(),'lukmi-')),T=Date.parse('2026-12-29T10:00:00-04:00')
 const camp={nombre:'Plan',empresa:'LUKMI',saludo:'Hola, te llamo por el plan. Esta llamada se graba. ¿Podés hablar?',info:'x',oferta:'Plan mensual a Bs 500'}
@@ -50,8 +50,8 @@ test('Con la memoria dañada la llamada sale igual y el archivo no se pisa',asyn
 })
 test('Saluda por nombre y negocio, no cuenta lo hablado y conserva el aviso de grabación',async()=>{
   const con={nombre:'Carlos',negocio:'El Sol',nota:'Le pareció caro.',resultado:'Interesado',dias:3},t=apertura(camp,con)
-  assert.match(t,/Decí exactamente: Hola, ¿hablo con Carlos, de El Sol\? Soy la asistente virtual de LUKMI\. Hablamos hace unos días\. Esta llamada se graba\. Esperá/)
-  assert.doesNotMatch(t,/caro/);assert.match(apertura(camp,{...con,nombre:''}),/exactamente: Hola\. Soy .*¿Tenés un momento\?/)
+  assert.match(t,/Di exactamente: Hola, ¿hablo con Carlos, de El Sol\? Soy la asistente virtual de LUKMI\. Hablamos hace unos días\. Esta llamada se graba\. Espera/)
+  assert.doesNotMatch(t,/caro/);assert.match(apertura(camp,{...con,nombre:''}),/exactamente: Hola\. Soy .*¿Tienes un momento\?/)
   assert.match(apertura(camp,{nombre:'Ana'}),/motivo.*por el plan/)
   const visto=[],c=createCalls({queue:crearCola(),campana:()=>camp,contacto:()=>con,ai:{live:{connect:async o=>{visto.push(o.config.systemInstruction);return {sendRealtimeInput:m=>m.text&&visto.push(m.text),close(){}}}}},context:'',log:nada,acceptDelay:0})
   c.incoming({coordinator:{setExternalAudioMode(){}},hangup:async()=>{}},'l',true,null,{tel:'70000001'});await new Promise(r=>setTimeout(r,20));c.cerrar()
@@ -61,4 +61,12 @@ test('Solo intenta cerrar con oferta cargada, y el negocio sobrevive a un reinic
   assert.match(instrucciones({id:'x',...camp},''),/cerrar esta venta[^]*Nunca cambies el precio/);assert.doesNotMatch(instrucciones({id:'x',...camp,oferta:''},''),/cerrar esta venta/)
   const q=crearCola();q.online({},'59170000000');q.start({lista:[{tel:'70000001',nombre:'Ana',negocio:' El Sol '}]})
   const f=crearArchivo(join(dir(),'l.json'),nada);f.guardar(q.state().items);assert.equal(f.leer()[0].negocio,'El Sol')
+})
+test('LUKMI no recibe instrucciones en argentino, y corrige el saludo viejo guardado',()=>{
+  const con={nombre:'Ana',negocio:'Sur',nota:'x',resultado:'Interesado',dias:1},c={...camp,id:'x',saludo:'Hola.',objeciones:'x'}
+  const todo=[instrucciones(null,''),instrucciones(c,''),sobreContacto(con),sobreContacto({}),apertura(null,null),apertura(c,con),apertura(c,{nombre:'Ana'})].join(' ')
+  assert.doesNotMatch(todo,/(?<!\p{L})(vos|sos|acá|usá|decí|decil[oe]|hacé|tenés|podés|sabés|llamás|despedite|esperá|respondé|preguntá|contá|seguí|retomá|volvé|repetí|cerrá|usala|creele)(?!\p{L})/iu)
+  assert.match(todo,/Gracias por tu tiempo\. ¡Hasta luego!/)
+  const d=dir();writeFileSync(join(d,'campanas.json'),JSON.stringify([{...BASE,saludo:BASE.saludo.replace('Tienes','Tenés')}]))
+  assert.equal(crearRegistro(d,nada).campana().saludo,BASE.saludo)
 })

@@ -139,7 +139,7 @@ export function createCalls({
       c.bye = setTimeout(() => {
         c.closing = true;
         send(c, {
-          text: 'Cierre de la llamada. Despedite una sola vez en una frase corta.'
+          text: 'Cierre de la llamada. Despídete una sola vez en una frase corta.'
         });
       }, 230000);
       log('ACEPTADA', outgoing ? 'saliente' : 'entrante');
