@@ -46,6 +46,10 @@ En el panel, cada campaña tiene empresa, saludo, objetivo e información, y se 
 
 Después de cada conversación se guarda una sola nota corta por número y por campaña en `~/.lukmi-voice/memoria.json`. Nunca se usa en otra campaña, vence a los 90 días y se borra desde el panel. Si la campaña tiene una oferta cargada, LUKMI intenta cerrar la venta con ese precio y la marca como «Aceptó, falta pago». El cobro no es automático.
 
+## Panel en varios dispositivos
+
+`bash scripts/abrir-panel.sh` publica el panel dentro de tu red de Tailscale, en una dirección HTTPS fija, y después hay que reiniciar LUKMI. Solo entra el dueño del servidor en Tailscale. No se abre a internet. El túnel SSH sigue funcionando. Para cerrarlo: `sudo tailscale serve --https=443 off`, borrar `~/.lukmi-voice/panel.json` y reiniciar.
+
 ## Volver a llamar
 
 Si el contacto pide que lo llamen en un momento concreto («en 5 minutos», «mañana a las 3»), LUKMI lo agenda en `~/.lukmi-voice/agenda.json` y llama sola a esa hora, una vez, dentro del horario. Si hay una lista en pausa, espera a que se continúe. Se cancela desde el panel.

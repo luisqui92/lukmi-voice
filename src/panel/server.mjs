@@ -10,6 +10,9 @@ import {
 import {
   crearCola
 } from '../queue/cola.mjs'
+import {
+  permitido
+} from './acceso.mjs'
 export const queue = crearCola()
 const token = randomBytes(24).toString('hex')
 const page = readFileSync(new URL('./LUKMI_Llamadas.html', import.meta.url), 'utf8').replace("const token=''", "const token='" + token + "'")
@@ -25,19 +28,19 @@ export const usarGrabador = g => {
 export const usarRegistro = r => {
   registro = r
 }
-export function serve(port = 8176) {
+export function serve(port = 8176, acceso = null) {
   const server = createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader('X-Frame-Options', 'DENY')
     res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; media-src blob:; frame-ancestors 'none'; form-action 'none'")
     try {
-      const host = '127.0.0.1:' + server.address().port
-      if (req.headers.host !== host) throw Error()
+      const origen = permitido(req.headers, server.address().port, acceso)
+      if (!origen) throw Error()
       if (req.url === '/' && req.method === 'GET') {
         res.setHeader('Content-Type', 'text/html;charset=utf-8');
         return res.end(page)
       }
-      if (req.headers['x-panel'] !== token || req.method !== 'POST' || req.headers.origin !== 'http://' + host) throw Error()
+      if (req.headers['x-panel'] !== token || req.method !== 'POST' || req.headers.origin !== origen) throw Error()
       let body = ''
       for await (const part of req) {
         body += part;

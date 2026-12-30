@@ -23,6 +23,9 @@ import {
   crearMuestra
 } from './gemini/muestra.mjs'
 import {
+  leerAcceso
+} from './panel/acceso.mjs'
+import {
   queue,
   serve,
   usarMuestra,
@@ -43,12 +46,13 @@ import {
 } from './whatsapp/relay-experimental.mjs'
 
 const log = (...a) => console.log('LUKMI', ...a)
-const server = serve()
+const datos = resolve(process.env.LUKMI_DATOS || homedir() + '/.lukmi-voice')
+const server = serve(8176, leerAcceso(datos + '/panel.json', log))
 try {
   await once(server, 'listening')
   if (process.env.LUKMI_RELAY_EXPERIMENTAL === '1') activarRelayExperimental(log, queue.rechazada)
   queue.persistir(crearArchivo(resolve(process.env.LUKMI_LISTA || homedir() + '/.lukmi-voice/lista.json'), log))
-  const registro = crearRegistro(resolve(process.env.LUKMI_DATOS || homedir() + '/.lukmi-voice'), log)
+  const registro = crearRegistro(datos, log)
   usarRegistro(registro)
   const grabador = crearGrabador({
     log
