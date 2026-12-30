@@ -35,7 +35,7 @@ test('«Llámame en 5 minutos»: la lista ya terminó y a los 5 minutos llama so
   f.reloj.t=T+4.9*MIN;await f.paso();assert.equal(f.numeros.length,1)
   f.reloj.t=T+5*MIN;await f.paso();assert.deepEqual(f.numeros,[tel,tel]);assert.deepEqual(f.registro.citas(),[])
   assert.deepEqual([f.q.state().items.length,f.q.state().items[0].nombre],[1,'Alejandra'])
-  const c=f.r.contacto(f.q.state().items[0]);assert.match(apertura(null,c),/Hola, Alejandra\. Soy la asistente virtual de LUKMI\. Me pediste que te llamara a esta hora\. ¿Tienes un momento\?/)
+  const c=f.r.contacto(f.q.state().items[0]);assert.match(apertura(null,c),/a Alejandra por su nombre[^]*Te pidió que lo llamaras a esta hora[^]*publicidad en Paseo Aranjuez/)
   assert.match(sobreContacto(c),/Ahora son las 11:25 en Bolivia[^]*de 08:00 a 20:00/)
   f.call.emit('ended');for(let i=0;i<3;i++){f.reloj.t+=10*MIN;await f.paso()}
   assert.equal(f.numeros.length,2)

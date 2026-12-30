@@ -12,17 +12,18 @@ const limpia = s => {
   return t.charAt(0).toUpperCase() + t.slice(1)
 }
 
-// Todo el saludo va en un solo turno. No adelanta lo hablado: puede atender otra persona.
+// Todo el saludo va en un solo turno, con sus palabras. No adelanta lo hablado: puede atender otra persona.
 export function apertura(campana, contacto) {
   const c = campana ?? BASE,
-    nombre = contacto?.nombre
-  if (!nombre && !contacto?.nota && !contacto?.cita) return `Es una llamada saliente. Di: ${c.saludo} Espera. Si no le interesa, respeta su decisión y despídete.`
-  const grabada = c.saludo.match(/[^.!?¿¡]*\bgrab[^.!?]*[.!]?/i)?.[0].trim() ?? '',
-    hola = nombre ? `Hola, ${nombre}.` : 'Hola.'
-  const decir = contacto.nota || contacto.cita ? [hola, `Soy la asistente virtual de ${c.empresa}.`, contacto.cita ? 'Me pediste que te llamara a esta hora.' : `Hablamos ${cuando(contacto.dias)}.`, grabada, '¿Tienes un momento?'].filter(Boolean).join(' ') : hola + ' ' + limpia(c.saludo)
-  return `Es una llamada saliente. Di de corrido, en un solo turno y con naturalidad, estas palabras: ${decir} Espera la respuesta. Después sigue sin volver a saludar ni presentarte. ` +
+    nombre = contacto?.nombre,
+    grabada = c.saludo.match(/[^.!?¿¡]*\bgrab[^.!?]*[.!]?/i)?.[0].trim() ?? '',
+    antes = contacto?.cita ? 'Te pidió que lo llamaras a esta hora: recuérdaselo junto con el motivo. ' : contacto?.nota ? `Ya hablaron ${cuando(contacto.dias)}: menciónalo sin contar de qué. ` : ''
+  return `Acaban de atender tu llamada. Saluda${nombre ? ` a ${nombre} por su nombre` : ''} en un solo turno breve, con tus propias palabras y con soltura, sin sonar a texto leído. ` +
+    `Tiene que quedar claro que eres la asistente virtual de ${c.empresa} y para qué llamas. ${antes}Guíate por este saludo, sin recitarlo: «${limpia(c.saludo)}» ` +
+    (grabada ? `Este aviso sí dilo tal cual: «${grabada}» ` : '') +
+    'Termina preguntando si tiene un momento y espera. Después sigue sin volver a saludar ni presentarte. ' +
     (nombre ? `Si te dicen que no es ${nombre}, pregunta si puede pasarte con ${nombre} y no cuentes nada de lo hablado. ` : '') +
-    (contacto.nota ? 'Cuando acepte hablar, retoma en una frase desde donde quedaron, según tu nota. ' : '') +
+    (contacto?.nota ? 'Cuando acepte hablar, retoma desde donde quedaron, según tu nota. ' : '') +
     'Si no le interesa, respeta su decisión y despídete.'
 }
 
